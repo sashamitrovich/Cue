@@ -469,5 +469,40 @@ final class TeleprompterStateTests: XCTestCase {
         state.ingest(transcriptWords: ["Stadt"])
         XCTAssertEqual(state.activeIndex, 3)
     }
+
+    /// Review finding: a first piece longer than three letters matches the
+    /// joined token by the ordinary prefix rule, which used to skip the part
+    /// bookkeeping, so "Wandel" counted as lost again. "Klima" is the usual
+    /// German shape, not "15".
+    func testLongFirstPieceStillAbsorbsTheRest() {
+        let state = makeHyphenState("go Klima-Wandel-Politik alpha beta gamma then delta")
+        state.ingest(transcriptWords: ["go"])
+        for part in ["Klima", "Wandel", "Politik"] { state.ingest(transcriptWords: [part]) }
+        XCTAssertEqual(state.activeIndex, 2)
+        state.ingest(transcriptWords: ["then"])
+        XCTAssertEqual(state.activeIndex, 2, "the later pieces were absorbed, so nothing is lost and 'then' stays guarded")
+    }
+
+    /// The pieces of one word come back to back. After something else has been
+    /// heard, a later "Stadt" is a real word, not the end of the compound.
+    func testPiecesAreNotAbsorbedAfterAnythingElseWasHeard() {
+        let state = makeHyphenState("go 15-Minuten-Stadt alpha beta Stadt gamma")
+        state.ingest(transcriptWords: ["go"])
+        state.ingest(transcriptWords: ["15"])
+        state.ingest(transcriptWords: ["zzxq"])
+        state.ingest(transcriptWords: ["Stadt"])
+        XCTAssertEqual(state.activeIndex, 5, "the real 'Stadt' (word 4) is taken, so the cursor is past it")
+    }
+
+    /// A deliberate move (drag, voice command, restart) calls resyncMatcher;
+    /// whatever was half-said before it must not be absorbed afterwards.
+    func testResyncForgetsTheUnfinishedCompound() {
+        let state = makeHyphenState("go 15-Minuten-Stadt alpha Minuten beta")
+        state.ingest(transcriptWords: ["go"])
+        state.ingest(transcriptWords: ["15"])
+        state.resyncMatcher()
+        state.ingest(transcriptWords: ["Minuten"])
+        XCTAssertEqual(state.activeIndex, 4, "the real 'Minuten' (word 3) is taken, not swallowed as part of the old compound")
+    }
 }
 

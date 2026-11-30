@@ -540,6 +540,9 @@ final class TeleprompterState: ObservableObject {
                     continue
                 }
             }
+            // The pieces of one word come back to back: anything else heard
+            // means the compound is finished (or abandoned).
+            pending = nil
             considered += 1
             let limit = min(words.count, cursor + searchReach)
             var found = -1
@@ -561,6 +564,11 @@ final class TeleprompterState: ObservableObject {
                     break
                 }
                 j += 1
+            }
+            // A first piece of four letters or more also matches the joined
+            // token by the prefix rule above; it is still the first piece.
+            if found >= 0, matchedPart == nil {
+                matchedPart = words[found].parts.firstIndex(of: word)
             }
             guard found >= 0 else { lost += 1; continue }
             if found - cursor > Self.fillerReach && isCommon(word),
@@ -601,6 +609,7 @@ final class TeleprompterState: ObservableObject {
     /// has just said where they are.
     func resyncMatcher() {
         unmatchedWords = 0
+        pendingParts = nil
     }
 
     /// Mark Twain, "Advice to Youth" (1882) — a real speech, and one written
