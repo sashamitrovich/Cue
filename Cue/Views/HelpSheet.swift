@@ -54,6 +54,10 @@ struct HelpSheet: View {
                     Text("The screen stays awake for as long as the prompter is open.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                    Text(verbatim: AppVersion.text())
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("appVersion")
                 }
             }
             .navigationTitle("How On Cue works")
