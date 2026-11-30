@@ -396,4 +396,78 @@ final class TeleprompterStateTests: XCTestCase {
         XCTAssertEqual(state.state(for: 3), .active)
         XCTAssertEqual(state.state(for: 4), .upcoming)
     }
+
+    // MARK: - Hyphenated script words (#36)
+
+    /// The recogniser says "fifteen minutes city" as separate words; the script
+    /// holds one token, "15-Minuten-Stadt". Pinned to English so the
+    /// function-word guard does not depend on the test host's language.
+    private func makeHyphenState(_ script: String) -> TeleprompterState {
+        let state = TeleprompterState()
+        state.scriptText = script
+        state.buildWords()
+        // After building: building auto-detects the script's language, and a
+        // script with "Minuten Stadt" in it reads as German.
+        state.recognitionLocale = "en-US"
+        return state
+    }
+
+    func testHyphenatedWordHeardAsItsPartsMovesPastTheToken() {
+        let state = makeHyphenState("go 15-Minuten-Stadt alpha beta")
+        state.ingest(transcriptWords: ["go"])
+        // Words arrive about one per recogniser callback.
+        for part in ["15", "Minuten", "Stadt"] { state.ingest(transcriptWords: [part]) }
+        XCTAssertEqual(state.activeIndex, 2, "the cursor is past the whole token, on 'alpha'")
+        state.ingest(transcriptWords: ["alpha"])
+        XCTAssertEqual(state.activeIndex, 3)
+    }
+
+    func testHearingOnlyOnePartOfAHyphenatedWordStillMatches() {
+        let state = makeHyphenState("go 15-Minuten-Stadt alpha beta")
+        state.ingest(transcriptWords: ["go"])
+        state.ingest(transcriptWords: ["Minuten"])
+        XCTAssertEqual(state.activeIndex, 2)
+    }
+
+    /// The parts after the first are not misses. If they were counted as lost,
+    /// the lost-run rule would let the guarded common word "then" jump three
+    /// words ahead; heard right after a clean read it must stay guarded.
+    func testRemainingPartsAreNotCountedAsLost() {
+        let state = makeHyphenState("go 15-Minuten-Stadt alpha beta gamma then delta")
+        state.ingest(transcriptWords: ["go"])
+        for part in ["15", "Minuten", "Stadt"] { state.ingest(transcriptWords: [part]) }
+        XCTAssertEqual(state.activeIndex, 2)
+        state.ingest(transcriptWords: ["then"])
+        XCTAssertEqual(state.activeIndex, 2, "a common word three ahead stays guarded after a clean read")
+    }
+
+    func testHyphenatedWordIsStillOneDisplayedWord() {
+        let state = makeHyphenState("die 15-Minuten-Stadt ist da")
+        XCTAssertEqual(state.words.map(\.raw), ["die", "15-Minuten-Stadt", "ist", "da"])
+        XCTAssertEqual(state.lines.first?.words.count, 4)
+    }
+
+    func testFunctionWordPartOfAHyphenatedWordDoesNotMatch() {
+        let state = makeHyphenState("alpha state-of-the-art beta gamma")
+        state.ingest(transcriptWords: ["the"])
+        XCTAssertEqual(state.activeIndex, 0, "'the' is a function word; it must not anchor on a compound")
+    }
+
+    func testVeryShortPartDoesNotMatch() {
+        let state = makeHyphenState("send e-mail now please")
+        state.ingest(transcriptWords: ["e"])
+        XCTAssertEqual(state.activeIndex, 0)
+    }
+
+    func testAbsorbedPartsDoNotSwallowTheNextRealWord() {
+        // "Stadt" is also the word that follows; after the token's own parts
+        // are used up, a second "Stadt" must match the real next word.
+        let state = makeHyphenState("go 15-Minuten-Stadt Stadt alpha beta")
+        state.ingest(transcriptWords: ["go"])
+        for part in ["15", "Minuten", "Stadt"] { state.ingest(transcriptWords: [part]) }
+        XCTAssertEqual(state.activeIndex, 2)
+        state.ingest(transcriptWords: ["Stadt"])
+        XCTAssertEqual(state.activeIndex, 3)
+    }
 }
+

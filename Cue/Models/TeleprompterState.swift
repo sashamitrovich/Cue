@@ -5,6 +5,10 @@ struct ScriptWord: Identifiable {
     let id: Int
     let raw: String
     let norm: String
+    /// The normalized pieces of a hyphenated word ("15-Minuten-Stadt" →
+    /// "15", "minuten", "stadt"), empty for any other word. The reader is
+    /// shown one word, but the recogniser hears several (#36).
+    var parts: [String] = []
 }
 
 /// One line of the script as typed. Blank lines are kept as empty entries so
@@ -272,7 +276,8 @@ final class TeleprompterState: ObservableObject {
                 let word = ScriptWord(
                     id: flat.count,
                     raw: String(token),
-                    norm: Self.normalize(String(token))
+                    norm: Self.normalize(String(token)),
+                    parts: Self.hyphenParts(of: String(token))
                 )
                 flat.append(word)
                 return word
@@ -297,6 +302,7 @@ final class TeleprompterState: ObservableObject {
         activeIndex = 0
         displayIndex = 0
         unmatchedWords = 0
+        pendingParts = nil
 
         applyAutoLocaleIfNeeded()
     }
@@ -328,6 +334,32 @@ final class TeleprompterState: ObservableObject {
         let start = min(max(activeIndex, 0), words.count - 1)
         return words[start..<min(start + count, words.count)].map(\.norm)
     }
+
+    /// Hyphens and dashes that join the pieces of one written word.
+    private static let hyphenCharacters: Set<Character> = ["-", "\u{2010}", "\u{2011}", "\u{2012}", "\u{2013}", "\u{2014}"]
+
+    /// The normalized pieces of a hyphenated word, or empty when there are not
+    /// at least two ("Kultur-" and "—" have none). The display keeps the word
+    /// whole; only matching looks at the pieces (#36).
+    static func hyphenParts(of token: String) -> [String] {
+        let pieces = token.split(whereSeparator: { hyphenCharacters.contains($0) })
+            .map { normalize(String($0)) }
+            .filter { !$0.isEmpty }
+        return pieces.count >= 2 ? pieces : []
+    }
+
+    /// Whether a heard word may stand for one piece of a hyphenated script
+    /// word: not a function word, and either three letters or more or a number.
+    /// "the" in "state-of-the-art" or "e" in "e-mail" must not anchor anything.
+    private func isUsablePart(_ piece: String) -> Bool {
+        guard piece.count >= 3 || piece.allSatisfy(\.isNumber) else { return false }
+        return !FunctionWords.contains(piece, locale: recognitionLocale)
+    }
+
+    /// Where the cursor has just passed a hyphenated word that was matched on
+    /// one of its pieces: the pieces still to come. Hearing one of them next
+    /// is the same word being finished, not a miss.
+    private var pendingParts: (token: Int, next: Int)?
 
     static func normalize(_ s: String) -> String {
         let kept = s.lowercased().filter { $0.isLetter || $0.isNumber || $0 == "'" }
@@ -493,12 +525,25 @@ final class TeleprompterState: ObservableObject {
         // Heard words in a row that found nothing, counting those from earlier
         // calls (words arrive about one per call). Reset by any advance.
         var lost = unmatchedWords
+        var pending = pendingParts
+        defer { pendingParts = pending }
         for rawWord in heard {
             let word = Self.normalize(rawWord)
             guard !word.isEmpty else { continue }
+            // The rest of a hyphenated word the cursor has just passed: the
+            // reader is still saying it. Not a match, and not a miss (#36).
+            if let open = pending, open.token == cursor - 1, open.token < words.count {
+                let parts = words[open.token].parts
+                if open.next < parts.count,
+                   let k = parts[open.next...].firstIndex(of: word) {
+                    pending = k + 1 < parts.count ? (open.token, k + 1) : nil
+                    continue
+                }
+            }
             considered += 1
             let limit = min(words.count, cursor + searchReach)
             var found = -1
+            var matchedPart: Int?
             var j = cursor
             while j < limit {
                 let nw = words[j].norm
@@ -509,6 +554,11 @@ final class TeleprompterState: ObservableObject {
                         found = j
                         break
                     }
+                }
+                if let k = words[j].parts.firstIndex(of: word), isUsablePart(word) {
+                    found = j
+                    matchedPart = k
+                    break
                 }
                 j += 1
             }
@@ -532,6 +582,11 @@ final class TeleprompterState: ObservableObject {
             }
             cursor = found + 1
             lost = 0
+            if let k = matchedPart, k + 1 < words[found].parts.count {
+                pending = (found, k + 1)
+            } else {
+                pending = nil
+            }
         }
         if cursor > activeIndex {
             activeIndex = min(cursor, words.count - 1)
