@@ -69,4 +69,107 @@ final class ScrollStateTests: XCTestCase {
         let slow = advance(0, toward: 8, tau: 1.0)
         XCTAssertGreaterThan(fast, slow)
     }
+
+    // MARK: - Which word is lit (#35)
+
+    private let dt = 1.0 / 120
+    private let tau = 0.25
+
+    private func lit(_ position: Double, _ cursor: Int, count: Int = 40) -> Int {
+        ScrollState.displayIndex(position: position, cursor: cursor, count: count)
+    }
+
+    /// Runs the real glide for `frames` frames at 120 Hz toward `cursor`.
+    private func glide(_ position: Double, toward cursor: Int, frames: Int) -> Double {
+        var p = position
+        for _ in 0..<frames {
+            p = ScrollState.advance(
+                position: p, toward: Double(cursor), dt: dt, tau: tau,
+                jumped: false, snapDistance: 16
+            )
+        }
+        return p
+    }
+
+    /// One recognised word every 0.4 s (48 frames), 20 words. Returns
+    /// (cursor, lit word) per frame.
+    private func staircase() -> [(cursor: Int, lit: Int)] {
+        var position = 0.0
+        var frames: [(cursor: Int, lit: Int)] = []
+        for cursor in 1...20 {
+            for _ in 0..<48 {
+                position = ScrollState.advance(
+                    position: position, toward: Double(cursor), dt: dt, tau: tau,
+                    jumped: false, snapDistance: 16
+                )
+                frames.append((cursor, lit(position, cursor)))
+            }
+        }
+        return frames
+    }
+
+    func testLitWordNeverPassesTheCursorAndStaysWithinOneBehind() {
+        // After the first word has landed, the lit word is the cursor or the
+        // word just before it, never ahead of the matcher's own claim.
+        for (i, f) in staircase().enumerated() {
+            XCTAssertLessThanOrEqual(f.lit, f.cursor, "frame \(i) lit ahead of the cursor")
+            if i >= 48 {
+                XCTAssertGreaterThanOrEqual(f.lit, f.cursor - 1, "frame \(i) lit more than one word behind")
+            }
+        }
+    }
+
+    func testLitWordIsTheCursorOnMostFramesOfASteadyRead() {
+        let frames = Array(staircase().dropFirst(48))
+        let on = frames.filter { $0.lit == $0.cursor }.count
+        let share = Double(on) / Double(frames.count)
+        XCTAssertGreaterThanOrEqual(share, 0.85, "lit word equals the cursor on \(Int(share * 100))% of frames")
+    }
+
+    func testLitWordIsTheCursorAfterTwoSecondsOfSilence() {
+        var p = glide(0, toward: 7, frames: 600)
+        p = glide(p, toward: 8, frames: 240)
+        XCTAssertEqual(lit(p, 8), 8)
+    }
+
+    func testAThreeWordJumpLightsEveryWordInBetweenInOrder() {
+        var p = glide(0, toward: 5, frames: 360)
+        var seen = [lit(p, 5)]
+        for _ in 0..<240 {
+            p = glide(p, toward: 8, frames: 1)
+            let l = lit(p, 8)
+            if l != seen.last { seen.append(l) }
+        }
+        XCTAssertEqual(seen, [5, 6, 7, 8])
+    }
+
+    func testTheLastWordOfTheScriptBecomesTheLitWord() {
+        let count = 12
+        let p = glide(0, toward: count - 1, frames: 600)
+        XCTAssertEqual(lit(p, count - 1, count: count), count - 1)
+    }
+
+    func testTheCapStopsTheLitWordPassingTheCursor() {
+        // `advance` keeps the position at or below the cursor, so the cap only
+        // acts on a position above it; the function must still hold that line.
+        XCTAssertEqual(lit(8.4, 8), 8)
+        XCTAssertEqual(lit(10, 4), 4)
+    }
+
+    func testLitWordIsAlwaysInsideTheScript() {
+        for count in [1, 2, 5] {
+            for cursor in 0...(count + 2) {
+                for position in stride(from: 0.0, through: Double(count + 2), by: 0.37) {
+                    let l = lit(position, cursor, count: count)
+                    XCTAssertTrue((0...(count - 1)).contains(l), "count \(count) cursor \(cursor) position \(position) lit \(l)")
+                }
+            }
+        }
+    }
+
+    func testAnEmptyScriptDoesNotCrash() {
+        XCTAssertEqual(lit(0, 0, count: 0), 0)
+        XCTAssertEqual(lit(3.2, 3, count: 0), 0)
+        XCTAssertEqual(lit(0, 0, count: 1), 0)
+    }
 }

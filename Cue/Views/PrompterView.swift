@@ -2200,7 +2200,10 @@ struct PrompterView: View {
         // and the scroll chases the same jumps. Advancing a continuous
         // `readingPosition` toward the cursor at the speaking pace turns those
         // bursts into a steady word-by-word walk: every word lights up in
-        // turn, and the scroll glides instead of lurching.
+        // turn, and the scroll glides instead of lurching. The lit word is
+        // that position rounded up and capped at the cursor (see
+        // `ScrollState.displayIndex`), so it is the word being spoken, not
+        // the last one heard.
         let cursor = Double(state.activeIndex)
         let wordGap = cursor - scroll.readingPosition
         let jumped = cursorJumped || wordGap < 0 || abs(wordGap) > Self.wordSnapDistance
@@ -2214,7 +2217,11 @@ struct PrompterView: View {
         )
         cursorJumped = false
 
-        let displayIndex = max(0, min(state.words.count - 1, Int(scroll.readingPosition)))
+        let displayIndex = ScrollState.displayIndex(
+            position: scroll.readingPosition,
+            cursor: state.activeIndex,
+            count: state.words.count
+        )
         if displayIndex != state.displayIndex {
             state.displayIndex = displayIndex
         }

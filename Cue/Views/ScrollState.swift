@@ -82,6 +82,24 @@ extension ScrollState {
         if jumped || gap < 0 || abs(gap) > snapDistance { return cursor }
         return position + gap * (1 - exp(-dt / tau))
     }
+
+    /// The word the display lights for a given reading position.
+    ///
+    /// The cursor (`TeleprompterState.activeIndex`) already points at the word
+    /// being spoken: it sits one past the last word heard. `readingPosition`
+    /// glides toward it exponentially, so it stays just below the cursor and
+    /// never reaches it. Rounding down would therefore light the last heard
+    /// word, one behind the reader, and at rest the final word of a script
+    /// would never light. So this rounds up, which lights the cursor word for
+    /// most of each word's time, and caps the result at the cursor: the
+    /// matcher's own claim is the furthest the display may ever go. `advance`
+    /// already keeps the position at or below the cursor, so the cap is a
+    /// guard that only acts if that ever stops being true.
+    /// The result is always a valid index, `0...count - 1` (0 when empty).
+    static func displayIndex(position: Double, cursor: Int, count: Int) -> Int {
+        let lit = min(cursor, Int(position.rounded(.up)))
+        return max(0, min(count - 1, lit))
+    }
 }
 
 /// Applies the scroll offset, and is the only thing that redraws when it
