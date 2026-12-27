@@ -12,14 +12,37 @@ struct ScriptWord: Identifiable {
     var parts: [String] = []
 }
 
+/// One entry on a script line as drawn: a spoken word, or a speaker hint word
+/// (text in [square brackets] that the speaker sees but the matcher never
+/// does).
+struct ScriptToken: Identifiable {
+    enum Kind {
+        case word(ScriptWord)
+        case hint(String)
+    }
+
+    /// Position in the line — the token's identity for layout. Deliberately
+    /// separate from `ScriptWord.id`, which is the word's index in the flat
+    /// `words` list and the key the measured word frames are published under.
+    let id: Int
+    let kind: Kind
+}
+
 /// One line of the script as typed. Blank lines are kept as empty entries so
 /// the prompter can reproduce the spacing from the editor — deliberate gaps
 /// are useful as ad-lib room.
 struct ScriptLine: Identifiable {
     let id: Int
+    /// The spoken words on this line, in reading order — a subset of `tokens`.
     let words: [ScriptWord]
+    /// Everything drawn on the line, in display order: spoken words and
+    /// speaker hints alike.
+    let tokens: [ScriptToken]
 
-    var isBlank: Bool { words.isEmpty }
+    /// Empty for layout: a whitespace-only line becomes ad-lib space and
+    /// trailing blanks are trimmed. A hint-only line is not blank — it is
+    /// drawn, just with no words in it to match or move the cursor onto.
+    var isBlank: Bool { tokens.isEmpty }
 }
 
 enum WordState {
@@ -200,7 +223,9 @@ final class TeleprompterState: ObservableObject {
     /// Runs from the editor as the script changes, not only at Start, so the
     /// "Listening in" line is right before it matters (#17).
     func applyAutoLocaleIfNeeded() {
-        let detected = SpeechLocales.detectLanguage(in: scriptText)
+        // Hints are notes to the speaker, not script: a long English [note]
+        // must not swing the listening language away from what is spoken.
+        let detected = SpeechLocales.detectLanguage(in: SpeakerHints.spokenText(of: scriptText))
         guard let chosen = SpeechLocales.autoLocale(
             detected: detected?.language,
             confidence: detected?.confidence ?? 0,
@@ -324,38 +349,51 @@ final class TeleprompterState: ObservableObject {
     }
 
     /// Counts words in arbitrary script text, for estimating a run time before
-    /// `buildWords` has been called (the setup screen, as you type).
+    /// `buildWords` has been called (the setup screen, as you type). Hints are
+    /// not words: the count comes from the spoken text, so it agrees with
+    /// `words.count` once built.
     static func wordCount(in text: String) -> Int {
-        text.split(whereSeparator: { $0.isWhitespace }).count
+        SpeakerHints.spokenText(of: text).split(whereSeparator: { $0.isWhitespace }).count
     }
 
     /// Tokenizes the script into a flat word list for matching, and in parallel
-    /// groups those same words by the lines they were typed on so the prompter
-    /// can reproduce the editor's line breaks and blank lines.
+    /// groups each typed line into the tokens the prompter draws — spoken words
+    /// and speaker hints alike — so layout can reproduce the editor's line
+    /// breaks and blank lines. Hints never enter the flat list.
     func buildWords() {
         var flat: [ScriptWord] = []
         var built: [ScriptLine] = []
 
-        // Normalize line endings first: splitting CRLF on a newline character
-        // set would treat each "\r\n" as two breaks and invent a blank line
-        // between every line of a Windows-authored or imported file.
-        let normalized = scriptText
-            .replacingOccurrences(of: "\r\n", with: "\n")
-            .replacingOccurrences(of: "\r", with: "\n")
-
-        for (lineIndex, rawLine) in normalized.components(separatedBy: "\n").enumerated() {
-            let tokens = rawLine.split(whereSeparator: { $0.isWhitespace })
-            let lineWords = tokens.map { token -> ScriptWord in
-                let word = ScriptWord(
-                    id: flat.count,
-                    raw: String(token),
-                    norm: Self.normalize(String(token)),
-                    parts: Self.hyphenParts(of: String(token))
-                )
-                flat.append(word)
-                return word
+        // The shared splitter normalises CRLF and lone CR first: splitting on
+        // a newline character set would treat each "\r\n" as two breaks and
+        // invent a blank line between every line of a Windows-authored or
+        // imported file.
+        for (lineIndex, rawLine) in SpeakerHints.lines(of: scriptText).enumerated() {
+            var lineWords: [ScriptWord] = []
+            var lineTokens: [ScriptToken] = []
+            for token in SpeakerHints.tokens(inLine: rawLine) {
+                // The token's own id is its position in the line; spoken words
+                // keep their flat id for the matcher and the word frames.
+                let tokenId = lineTokens.count
+                switch token {
+                case .spoken(let text):
+                    let word = ScriptWord(
+                        id: flat.count,
+                        raw: text,
+                        norm: Self.normalize(text),
+                        parts: Self.hyphenParts(of: text)
+                    )
+                    flat.append(word)
+                    lineWords.append(word)
+                    lineTokens.append(ScriptToken(id: tokenId, kind: .word(word)))
+                case .hint(let text):
+                    // Shown in the prompter, but never a word: kept out of
+                    // `flat`, so the matcher, cursor, highlight, reading line,
+                    // VisualLines, progress and timing never see it.
+                    lineTokens.append(ScriptToken(id: tokenId, kind: .hint(text)))
+                }
             }
-            built.append(ScriptLine(id: lineIndex, words: lineWords))
+            built.append(ScriptLine(id: lineIndex, words: lineWords, tokens: lineTokens))
         }
 
         // Trailing blank lines would only add dead space at the end.
@@ -371,7 +409,11 @@ final class TeleprompterState: ObservableObject {
 
         words = flat
         lines = built
-        isRightToLeft = ScriptDirection.isRightToLeft(normalized)
+        // What is spoken decides the reading direction — a long English hint
+        // inside an Arabic script must not turn the script left-to-right. A
+        // script with nothing spoken (only hints) falls back to the whole text.
+        let spoken = SpeakerHints.spokenText(of: scriptText)
+        isRightToLeft = ScriptDirection.isRightToLeft(flat.isEmpty ? scriptText : spoken)
         activeIndex = 0
         displayIndex = 0
         unmatchedWords = 0
@@ -388,7 +430,9 @@ final class TeleprompterState: ObservableObject {
     /// not something to land on.
     func moveCursor(lines delta: Int) {
         guard !words.isEmpty, delta != 0 else { return }
-        let populated = lines.filter { !$0.isBlank }
+        // Lines with words, not non-blank lines: a hint-only line is drawn
+        // (not blank) but has nowhere on it to put the cursor.
+        let populated = lines.filter { !$0.words.isEmpty }
         guard !populated.isEmpty else { return }
 
         let current = populated.lastIndex { line in

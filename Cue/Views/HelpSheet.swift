@@ -27,6 +27,7 @@ struct HelpSheet: View {
                 Section("Before you start") {
                     explain("Share a script to On Cue", "From another app — Notes, Mail, Files, Drive — tap Share and choose On Cue. It waits for you here and asks before replacing the script you already have. A Google Doc shares as a link rather than text, so use \"Send a copy\" and pick plain text or rich text.")
                     explain("Import", "Load a script from Files or iCloud Drive — .txt, .md or .rtf. Line breaks and blank lines carry through, so leave a blank line where you want ad-lib room. You can edit the script for finishing touches and the changes save automatically.")
+                    explain("Hints in [square brackets]", "Anything in [ ] is skipped, including Markdown link text like [the docs](https://example.com): it is a note to you, not something to say. Hints show on the prompter in italics, but they are never matched against your voice and never counted in the word count or run-time estimate. Use them for stage directions like [pause] or [look up].")
                     explain("Pace", "Your target words per minute. It's what the run-time estimate is based on until you've spoken enough of a take for On Cue to measure your real pace. This gives you the feel of how long the text takes to be spoken.")
                     explain("Countdown", "A pre-roll before listening starts, so you can check your framing and settle before you speak. Tap anywhere to cancel the start if you're not ready.")
                 }

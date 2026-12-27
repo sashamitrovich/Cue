@@ -4592,6 +4592,62 @@
           }
         }
       }
+    },
+    "Hints in [square brackets]": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dicas entre [colchetes]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indicaciones entre [corchetes]"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indicazioni tra [parentesi quadre]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweise in [eckigen Klammern]"
+          }
+        }
+      }
+    },
+    "Anything in [ ] is skipped, including Markdown link text like [the docs](https://example.com): it is a note to you, not something to say. Hints show on the prompter in italics, but they are never matched against your voice and never counted in the word count or run-time estimate. Use them for stage directions like [pause] or [look up].": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tudo o que está entre [ ] é ignorado, inclusive o texto de um link em Markdown como [a documentação](https://example.com): é uma anotação para você, não algo para dizer. As dicas aparecem no prompter em itálico, mas nunca são comparadas com a sua voz nem contadas na contagem de palavras ou no tempo estimado. Use-as para indicações de cena como [pausa] ou [olhe para cima]."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo lo que va entre [ ] se omite, incluido el texto de un enlace de Markdown como [la documentación](https://example.com): es una nota para ti, no algo que decir. Las indicaciones se ven en el prompter en cursiva, pero nunca se comparan con tu voz ni cuentan para el número de palabras ni para el tiempo estimado. Úsalas para indicaciones de escena como [pausa] o [mira arriba]."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto ciò che è tra [ ] viene saltato, compreso il testo di un link Markdown come [la documentazione](https://example.com): è una nota per te, non qualcosa da dire. Le indicazioni compaiono nel teleprompter in corsivo, ma non vengono mai confrontate con la tua voce né contate nel numero di parole o nel tempo stimato. Usale per indicazioni di scena come [pausa] o [guarda in alto]."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles in [ ] wird übersprungen, auch Markdown-Linktext wie [die Doku](https://example.com): Es ist eine Notiz für dich, nichts zum Vorlesen. Hinweise erscheinen im Prompter kursiv, werden aber nie mit deiner Stimme abgeglichen und nie bei Wortzahl oder Zeitschätzung mitgezählt. Nutze sie für Regieanweisungen wie [Pause] oder [aufschauen]."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

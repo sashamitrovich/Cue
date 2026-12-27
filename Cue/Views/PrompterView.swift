@@ -490,6 +490,41 @@ struct PrompterView: View {
     static func readingLineDrop(fontSize: CGFloat) -> CGFloat {
         UIFont.systemFont(ofSize: fontSize, weight: .bold).lineHeight / 2 + scriptLineSpacing / 2
     }
+
+    /// How one line is handed to `FlowLayout`: its reading direction and the
+    /// physical alignment for its rows.
+    ///
+    /// A line with spoken words reads in the script's direction, as always. A
+    /// hint-only line takes its direction from its own text: an English
+    /// `[look at the camera]` line inside an Arabic script is still a
+    /// left-to-right phrase, and the row mirroring that lays out the script
+    /// would spell it backwards word by word (amendment 5). Its alignment
+    /// stays the script's — `leading` in a right-to-left script is the right
+    /// edge, and `FlowLayout` mirrors the row when `rightToLeft`, so an
+    /// unmirrored row is given the mirrored physical alignment to stay on the
+    /// same edge.
+    static func lineLayout(
+        for line: ScriptLine,
+        textAlignment: ScriptAlignment,
+        scriptIsRightToLeft: Bool
+    ) -> (rightToLeft: Bool, alignment: ScriptAlignment) {
+        let rightToLeft: Bool
+        if line.words.isEmpty {
+            let hints = line.tokens.compactMap { token -> String? in
+                if case .hint(let text) = token.kind { return text }
+                return nil
+            }
+            rightToLeft = ScriptDirection.isRightToLeft(hints.joined(separator: " "))
+        } else {
+            rightToLeft = scriptIsRightToLeft
+        }
+        guard rightToLeft != scriptIsRightToLeft else { return (rightToLeft, textAlignment) }
+        switch textAlignment {
+        case .leading: return (rightToLeft, .trailing)
+        case .trailing: return (rightToLeft, .leading)
+        case .center, .justified: return (rightToLeft, textAlignment)
+        }
+    }
     /// Past this, the cursor didn't advance — it was *moved* (a restart, a
     /// drag, a rotation, a voice command). Travelling that at speaking pace
     /// would take tens of seconds, so the target goes straight there and the
@@ -2746,9 +2781,12 @@ private struct ScrollFlow: View {
                     // pauses and ad-lib room survive into the prompter.
                     Color.clear.frame(height: state.fontSize * 0.9)
                 } else {
-                    FlowLayout(spacing: 8, lineSpacing: PrompterView.scriptLineSpacing, alignment: state.textAlignment, fontSize: state.fontSize, rightToLeft: state.isRightToLeft) {
-                        ForEach(line.words) { word in
-                            wordView(word)
+                    let layout = PrompterView.lineLayout(
+                        for: line, textAlignment: state.textAlignment,
+                        scriptIsRightToLeft: state.isRightToLeft)
+                    FlowLayout(spacing: 8, lineSpacing: PrompterView.scriptLineSpacing, alignment: layout.alignment, fontSize: state.fontSize, rightToLeft: layout.rightToLeft) {
+                        ForEach(line.tokens) { token in
+                            tokenView(token)
                         }
                     }
                 }
@@ -2788,6 +2826,31 @@ private struct ScrollFlow: View {
         // caught the line being 45pt out of register. Fixing the VoiceOver
         // experience means giving those assertions another way to find a
         // word first.
+    }
+
+    @ViewBuilder
+    private func tokenView(_ token: ScriptToken) -> some View {
+        switch token.kind {
+        case .word(let word):
+            wordView(word)
+        case .hint(let text):
+            hintView(text)
+        }
+    }
+
+    /// A speaker hint: text in [square brackets] that the speaker sees and the
+    /// recogniser never does. Italic and dimmer than the script, at the same
+    /// type size. It carries no highlight and publishes no word frame, so the
+    /// cursor, the reading line and VisualLines only ever know about spoken
+    /// words.
+    ///
+    /// An opaque grey, never a translucent white: the dark edge around the
+    /// script is a shadow under the whole layer, so a translucent fill would
+    /// let the video show through the letters (amendment 6).
+    private func hintView(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: state.fontSize, weight: .regular, design: .default).italic())
+            .foregroundStyle(Color(white: 0.55))
     }
 
     @ViewBuilder
