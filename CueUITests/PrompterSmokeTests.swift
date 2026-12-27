@@ -149,10 +149,12 @@ final class PrompterSmokeTests: XCTestCase {
         // The handle is a 26 pt capsule 8 pt inside the picture at margin 0.
         let handleX = app.otherElements["pictureFrame"].frame.minX + 8 + 13
         let before = line.value as? String
-        // 17 pt right of the button, still inside the strip: the handle takes
-        // this one unless the strip is covered (touches land a little outside
-        // a shape).
-        drag(x: listen.frame.maxX + 17)
+        // Just inside the strip's edge, whatever the screen's width: the
+        // handle takes this one unless the strip is covered (touches land a
+        // little outside a shape).
+        let insideStrip = app.otherElements["pictureFrame"].frame.minX - 1
+        XCTAssertGreaterThan(insideStrip, listen.frame.maxX, "the point must be beside the button, not on it")
+        drag(x: insideStrip)
         XCTAssertEqual(line.value as? String, before,
                        "A drag beside a button, inside the strip, moved the reading line")
         drag(x: handleX)
