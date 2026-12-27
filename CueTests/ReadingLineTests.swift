@@ -220,11 +220,12 @@ final class ReadingLineTests: XCTestCase {
     // slider could drive the line out of the picture from.
 
     private func frame(_ w: CGFloat, _ h: CGFloat,
-                       top: CGFloat = 0, bottom: CGFloat = 0, side: CGFloat = 0) -> PrompterFrame {
+                       top: CGFloat = 0, bottom: CGFloat = 0, side: CGFloat = 0,
+                       railOnLeading: Bool = false) -> PrompterFrame {
         PrompterFrame.make(
             fullSize: CGSize(width: w, height: h),
             safeArea: EdgeInsets(top: top, leading: side, bottom: bottom, trailing: side),
-            railOnLeading: false)
+            railOnLeading: railOnLeading)
     }
 
     func testTheChipRowClearanceDependsOnTheTimingRow() {
@@ -313,26 +314,286 @@ final class ReadingLineTests: XCTestCase {
                              "the top of the word must clear the chips, not just its centre")
     }
 
-    func testTheScriptIsCentredOnThePictureAndNotPushedByTheRail() {
-        // Margins are the same on both sides, so the column is centred on
-        // the picture whichever edge the strip is on. Portrait has no rail;
-        // landscape clears the vertical utility chip column on both sides.
-        let strip = frame(393, 852, top: 59, bottom: 34)
-        XCTAssertEqual(PrompterView.pictureMargins(frame: strip).rail, 0)
-        XCTAssertEqual(PrompterView.pictureMargins(frame: strip).safeArea, 0)
+    // MARK: - Script insets in the script space
 
-        let landscape = frame(852, 393, bottom: 21, side: 59)
-        XCTAssertEqual(PrompterView.pictureMargins(frame: landscape).rail,
-                       PrompterView.utilityChipColumnWidth,
-                       "the vertical utility chip must be cleared on both sides, symmetric")
-        XCTAssertEqual(PrompterView.pictureMargins(frame: landscape).safeArea, 0,
-                       "59 pt side inset is inside the black, not the picture")
+    // On a phone the script's layout space is the full screen width and the
+    // picture's height, so the column may slide toward the camera's black
+    // band. `PrompterView.scriptInsets` is the pure function the view uses;
+    // these sweep it across real devices, both strip sides, every position
+    // and the margins the reader can choose.
 
-        let fallbackLandscape = PrompterFrame.make(
-            fullSize: CGSize(width: 667, height: 375),
-            safeArea: EdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 10), railOnLeading: true)
-        XCTAssertEqual(PrompterView.pictureMargins(frame: fallbackLandscape).rail, PrompterView.railWidth)
-        XCTAssertGreaterThan(PrompterView.pictureMargins(frame: fallbackLandscape).safeArea, 0)
+    private struct PhoneCase {
+        let name: String
+        let frame: PrompterFrame
+        let safe: EdgeInsets
+    }
+
+    private func phoneCases() -> [PhoneCase] {
+        var cases: [PhoneCase] = []
+        let landscapeScreens: [(name: String, width: CGFloat, height: CGFloat, side: CGFloat, bottom: CGFloat)] = [
+            ("17 Pro", 874, 402, 62, 21),
+            ("13 mini", 812, 375, 50, 21),
+            ("SE", 667, 375, 0, 0)
+        ]
+        for screen in landscapeScreens {
+            for rail in [true, false] {
+                let safe = EdgeInsets(top: 0, leading: screen.side, bottom: screen.bottom, trailing: screen.side)
+                let f = PrompterFrame.make(
+                    fullSize: CGSize(width: screen.width, height: screen.height),
+                    safeArea: safe, railOnLeading: rail)
+                cases.append(PhoneCase(name: "\(screen.name) stripLeading=\(rail)", frame: f, safe: safe))
+            }
+        }
+        for rail in [true, false] {
+            let safe = EdgeInsets(top: 59, leading: 0, bottom: 34, trailing: 0)
+            let f = PrompterFrame.make(
+                fullSize: CGSize(width: 402, height: 874), safeArea: safe, railOnLeading: rail)
+            cases.append(PhoneCase(name: "portrait stripLeading=\(rail)", frame: f, safe: safe))
+        }
+        return cases
+    }
+
+    /// The minimums the plan gives for the column: the camera side of a
+    /// landscape strip phone may reach that side's safe area; the strip side
+    /// stays clear of the strip by 8pt; everywhere else only the safe area
+    /// (or the 8pt gap) applies.
+    private func allowedMinimums(for frame: PrompterFrame, safe: EdgeInsets) -> (leading: CGFloat, trailing: CGFloat) {
+        if frame.isLandscape, let strip = frame.strip {
+            let stripWidth = strip.width
+            let stripMinimum = stripWidth + ScriptMargins.minimumGap
+            let cameraMinimum = frame.stripOnLeading
+                ? max(safe.trailing, ScriptMargins.minimumGap)
+                : max(safe.leading, ScriptMargins.minimumGap)
+            return frame.stripOnLeading
+                ? (stripMinimum, cameraMinimum)
+                : (cameraMinimum, stripMinimum)
+        }
+        return (max(safe.leading, ScriptMargins.minimumGap),
+                max(safe.trailing, ScriptMargins.minimumGap))
+    }
+
+    func testScriptInsetsStayInsideTheAllowedBounds() {
+        let fontSize: CGFloat = 32
+        for c in phoneCases() {
+            let mins = allowedMinimums(for: c.frame, safe: c.safe)
+            var widths: [CGFloat] = []
+            for margin in [0, 8, 64, 80] as [CGFloat] {
+                var widthByPosition: [CGFloat] = []
+                for position in [-1, 0, 1] as [CGFloat] {
+                    let insets = PrompterView.scriptInsets(
+                        frame: c.frame, safeArea: c.safe, margin: margin,
+                        position: position, fontSize: fontSize,
+                        railOnLeading: c.frame.stripOnLeading, usesPictureFrame: true)
+                    let what = "\(c.name) margin \(margin) position \(position)"
+                    let fullW = c.frame.fullSize.width
+                    XCTAssertGreaterThanOrEqual(insets.leading, mins.leading - 1e-6, "leading bound \(what)")
+                    XCTAssertGreaterThanOrEqual(insets.trailing, mins.trailing - 1e-6, "trailing bound \(what)")
+                    XCTAssertGreaterThanOrEqual(insets.leading, 0, "off the left edge \(what)")
+                    XCTAssertGreaterThanOrEqual(insets.trailing, 0, "off the right edge \(what)")
+                    let column = fullW - insets.leading - insets.trailing
+                    XCTAssertGreaterThan(column, 0, "empty column \(what)")
+                    widthByPosition.append(column)
+                    // The column never reaches the strip.
+                    if c.frame.isLandscape, let strip = c.frame.strip {
+                        if c.frame.stripOnLeading {
+                            XCTAssertGreaterThanOrEqual(
+                                insets.leading, strip.maxX + ScriptMargins.minimumGap - 1e-6,
+                                "column reaches the leading strip \(what)")
+                        } else {
+                            let columnMaxX = fullW - insets.trailing
+                            XCTAssertLessThanOrEqual(
+                                columnMaxX, strip.minX - ScriptMargins.minimumGap + 1e-6,
+                                "column reaches the trailing strip \(what)")
+                        }
+                    }
+                }
+                XCTAssertEqual(widthByPosition[0], widthByPosition[1], accuracy: 1e-6,
+                               "shifting must keep the width (\(c.name), margin \(margin))")
+                XCTAssertEqual(widthByPosition[1], widthByPosition[2], accuracy: 1e-6,
+                               "shifting must keep the width (\(c.name), margin \(margin))")
+                widths.append(widthByPosition[1])
+            }
+            for i in 1..<widths.count {
+                XCTAssertLessThanOrEqual(widths[i], widths[i - 1] + 1e-6,
+                                         "a larger margin must not widen the column (\(c.name))")
+            }
+        }
+    }
+
+    func testScriptInsetsStayInsideTheAllowedBoundsOnIPadAndMac() {
+        let fontSize: CGFloat = 32
+        let screens: [(name: String, size: CGSize, safe: EdgeInsets)] = [
+            ("iPad landscape", CGSize(width: 1024, height: 768),
+             EdgeInsets(top: 24, leading: 0, bottom: 20, trailing: 0)),
+            ("iPad portrait", CGSize(width: 768, height: 1024),
+             EdgeInsets(top: 24, leading: 0, bottom: 20, trailing: 0)),
+            ("iPad Pro landscape", CGSize(width: 1366, height: 1024),
+             EdgeInsets(top: 24, leading: 0, bottom: 20, trailing: 0)),
+            ("Mac landscape", CGSize(width: 1440, height: 900),
+             EdgeInsets(top: 24, leading: 0, bottom: 0, trailing: 0)),
+            ("Mac portrait", CGSize(width: 900, height: 1440),
+             EdgeInsets(top: 24, leading: 0, bottom: 0, trailing: 0))
+        ]
+        for screen in screens {
+            for railOnLeading in [true, false] {
+                let f = PrompterFrame.fullScreen(
+                    fullSize: screen.size, safeArea: screen.safe, railOnLeading: railOnLeading)
+                let railLeading = f.isLandscape && railOnLeading ? PrompterView.railWidth : 0
+                let railTrailing = f.isLandscape && !railOnLeading ? PrompterView.railWidth : 0
+                let minLeading = max(screen.safe.leading, ScriptMargins.minimumGap) + railLeading
+                let minTrailing = max(screen.safe.trailing, ScriptMargins.minimumGap) + railTrailing
+                for margin in [0, 8, 64, 80] as [CGFloat] {
+                    var widths: [CGFloat] = []
+                    for position in [-1, 0, 1] as [CGFloat] {
+                        let insets = PrompterView.scriptInsets(
+                            frame: f, safeArea: screen.safe, margin: margin,
+                            position: position, fontSize: fontSize,
+                            railOnLeading: railOnLeading, usesPictureFrame: false)
+                        let what = "\(screen.name) railLeading \(railOnLeading) margin \(margin) position \(position)"
+                        XCTAssertGreaterThanOrEqual(insets.leading, minLeading - 1e-6, "leading bound \(what)")
+                        XCTAssertGreaterThanOrEqual(insets.trailing, minTrailing - 1e-6, "trailing bound \(what)")
+                        XCTAssertGreaterThanOrEqual(insets.leading, 0, "off the left edge \(what)")
+                        XCTAssertGreaterThanOrEqual(insets.trailing, 0, "off the right edge \(what)")
+                        let column = screen.size.width - insets.leading - insets.trailing
+                        XCTAssertGreaterThan(column, 0, "empty column \(what)")
+                        widths.append(column)
+                    }
+                    XCTAssertEqual(widths[0], widths[1], accuracy: 1e-6,
+                                   "shifting must keep the width (\(screen.name), margin \(margin))")
+                    XCTAssertEqual(widths[1], widths[2], accuracy: 1e-6,
+                                   "shifting must keep the width (\(screen.name), margin \(margin))")
+                }
+            }
+        }
+    }
+
+    func testPhoneLandscapeDefaultColumnAnchorsToTheCameraSideSafeArea() {
+        let screens: [(name: String, width: CGFloat, height: CGFloat, side: CGFloat, bottom: CGFloat)] = [
+            ("17 Pro", 874, 402, 62, 21),
+            ("13 mini", 812, 375, 50, 21)
+        ]
+        for screen in screens {
+            for railOnLeading in [true, false] {
+                let safe = EdgeInsets(top: 0, leading: screen.side, bottom: screen.bottom, trailing: screen.side)
+                let f = PrompterFrame.make(
+                    fullSize: CGSize(width: screen.width, height: screen.height),
+                    safeArea: safe, railOnLeading: railOnLeading)
+                XCTAssertNotNil(f.strip, "\(screen.name) has a strip")
+                // Phone landscape default: margin 64, camera-relative +1.
+                let position = LandscapeTextPosition.physical(stored: 1, stripOnLeading: f.stripOnLeading)
+                let insets = PrompterView.scriptInsets(
+                    frame: f, safeArea: safe, margin: 64, position: position,
+                    fontSize: 32, railOnLeading: railOnLeading, usesPictureFrame: true)
+                let what = "\(screen.name) stripLeading=\(railOnLeading)"
+                if f.stripOnLeading {
+                    // Strip leading: camera trailing. The column's far edge is
+                    // the camera-side safe area, not the picture's black band
+                    // boundary, and its near edge stays clear of the strip.
+                    XCTAssertEqual(insets.trailing, max(safe.trailing, ScriptMargins.minimumGap),
+                                   accuracy: 1e-9, "camera-side safe area (\(what))")
+                    XCTAssertGreaterThanOrEqual(insets.leading, f.picture.minX + ScriptMargins.minimumGap - 1e-6,
+                                                 "strip side clear (\(what))")
+                } else {
+                    XCTAssertEqual(insets.leading, max(safe.leading, ScriptMargins.minimumGap),
+                                   accuracy: 1e-9, "camera-side safe area (\(what))")
+                    XCTAssertGreaterThanOrEqual(insets.trailing,
+                                                 f.fullSize.width - f.picture.maxX + ScriptMargins.minimumGap - 1e-6,
+                                                 "strip side clear (\(what))")
+                }
+            }
+        }
+    }
+
+    func testScriptInsetsAtPositionZeroMatchTheOldNumbersInPortraitAndOnIPad() {
+        let fontSize: CGFloat = 32
+        // Portrait phone with a strip: today's picture-width inset, with no
+        // rail and the picture spanning the width.
+        let portraitSafe = EdgeInsets(top: 59, leading: 0, bottom: 34, trailing: 0)
+        let portrait = PrompterFrame.make(
+            fullSize: CGSize(width: 402, height: 874), safeArea: portraitSafe, railOnLeading: false)
+        for margin in [0, 8, 64, 80] as [CGFloat] {
+            let old = ScriptMargins.inset(
+                safeArea: 0, margin: margin, rail: 0,
+                width: portrait.picture.width, fontSize: fontSize)
+            let insets = PrompterView.scriptInsets(
+                frame: portrait, safeArea: portraitSafe, margin: margin, position: 0,
+                fontSize: fontSize, railOnLeading: false, usesPictureFrame: true)
+            XCTAssertEqual(insets.leading, old + portrait.picture.minX, accuracy: 1e-9)
+            XCTAssertEqual(insets.trailing,
+                           old + (portrait.fullSize.width - portrait.picture.maxX), accuracy: 1e-9)
+        }
+        // iPad and Mac full screen: today's two insets, rail included in
+        // landscape. Position 0 must be the identity.
+        let ipadScreens: [(CGSize, EdgeInsets)] = [
+            (CGSize(width: 1024, height: 768), EdgeInsets(top: 24, leading: 0, bottom: 20, trailing: 0)),
+            (CGSize(width: 1366, height: 1024), EdgeInsets(top: 24, leading: 0, bottom: 20, trailing: 0))
+        ]
+        for (size, safe) in ipadScreens {
+            for railOnLeading in [true, false] {
+                let f = PrompterFrame.fullScreen(fullSize: size, safeArea: safe, railOnLeading: railOnLeading)
+                for margin in [0, 8, 64, 80] as [CGFloat] {
+                    let oldLeading = ScriptMargins.inset(
+                        safeArea: safe.leading, margin: margin,
+                        rail: f.isLandscape && railOnLeading ? PrompterView.railWidth : 0,
+                        width: f.picture.width, fontSize: fontSize)
+                    let oldTrailing = ScriptMargins.inset(
+                        safeArea: safe.trailing, margin: margin,
+                        rail: f.isLandscape && !railOnLeading ? PrompterView.railWidth : 0,
+                        width: f.picture.width, fontSize: fontSize)
+                    let insets = PrompterView.scriptInsets(
+                        frame: f, safeArea: safe, margin: margin, position: 0,
+                        fontSize: fontSize, railOnLeading: railOnLeading, usesPictureFrame: false)
+                    XCTAssertEqual(insets.leading, oldLeading, accuracy: 1e-9)
+                    XCTAssertEqual(insets.trailing, oldTrailing, accuracy: 1e-9)
+                }
+            }
+        }
+    }
+
+    func testFallbackKeepsTodaysRailWidthBaseAndClearsOnlyTheSafeArea() {
+        let safe = EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
+        for rail in [true, false] {
+            let f = PrompterFrame.make(
+                fullSize: CGSize(width: 667, height: 375), safeArea: safe, railOnLeading: rail)
+            XCTAssertTrue(f.isFallback, "the SE has no room for a strip")
+            let insets = PrompterView.scriptInsets(
+                frame: f, safeArea: safe, margin: 0, position: 0,
+                fontSize: 32, railOnLeading: rail, usesPictureFrame: true)
+            let old = ScriptMargins.inset(
+                safeArea: max(f.safeOverlap.leading, f.safeOverlap.trailing), margin: 0,
+                rail: PrompterView.railWidth, width: f.picture.width, fontSize: 32)
+            XCTAssertEqual(insets.leading, old + f.picture.minX, accuracy: 1e-6)
+            XCTAssertEqual(insets.trailing,
+                           old + (f.fullSize.width - f.picture.maxX), accuracy: 1e-6)
+        }
+    }
+
+    func testTheScriptColumnAtCentreNoLongerClearsAVerticalChipColumn() {
+        // Portrait with a strip is unchanged: symmetric insets, margin base.
+        let portraitSafe = EdgeInsets(top: 59, leading: 0, bottom: 34, trailing: 0)
+        let portrait = PrompterFrame.make(
+            fullSize: CGSize(width: 393, height: 852), safeArea: portraitSafe, railOnLeading: false)
+        let pPortrait = PrompterView.scriptInsets(
+            frame: portrait, safeArea: portraitSafe, margin: 0, position: 0,
+            fontSize: 32, railOnLeading: false, usesPictureFrame: true)
+        XCTAssertEqual(pPortrait.leading, pPortrait.trailing, accuracy: 1e-9)
+        XCTAssertEqual(pPortrait.leading,
+                       ScriptMargins.inset(safeArea: 0, margin: 0, rail: 0,
+                                           width: portrait.picture.width, fontSize: 32),
+                       accuracy: 1e-9)
+        // Landscape with a strip: at position 0 the column is centred on the
+        // picture and spans the picture width less the fixed gaps — there is
+        // no 60pt vertical chip column to clear any more.
+        let landscapeSafe = EdgeInsets(top: 0, leading: 59, bottom: 21, trailing: 59)
+        let landscape = frame(852, 393, bottom: 21, side: 59, railOnLeading: false)
+        let pLandscape = PrompterView.scriptInsets(
+            frame: landscape, safeArea: landscapeSafe, margin: 0, position: 0,
+            fontSize: 32, railOnLeading: false, usesPictureFrame: true)
+        XCTAssertEqual(pLandscape.leading, pLandscape.trailing, accuracy: 1e-9)
+        XCTAssertEqual(pLandscape.leading, landscape.picture.minX + 8, accuracy: 1e-9,
+                       "the fixed gap, not a vertical chip column, is all it clears")
+        XCTAssertEqual(852 - pLandscape.leading - pLandscape.trailing,
+                       landscape.picture.width - 16, accuracy: 1e-9)
     }
 
     // MARK: - Utility chip placement (phones)
@@ -355,24 +616,24 @@ final class ReadingLineTests: XCTestCase {
         }
     }
 
-    func testUtilityChipStacksVerticallyOnTheEdgeOppositeTheStrip() throws {
+    func testUtilityChipSitsHorizontallyAtTheTopOnTheStripSide() throws {
         for railOnLeading in [true, false] {
-            let f = PrompterFrame.make(
-                fullSize: CGSize(width: 852, height: 393),
-                safeArea: EdgeInsets(top: 0, leading: 59, bottom: 21, trailing: 59),
-                railOnLeading: railOnLeading)
+            let f = frame(874, 402, bottom: 21, side: 62, railOnLeading: railOnLeading)
             let chip = try XCTUnwrap(PrompterView.utilityChipRect(frame: f), "railOnLeading \(railOnLeading)")
-            XCTAssertEqual(chip.width, PrompterView.utilityChipHeight)
-            XCTAssertEqual(chip.height, PrompterView.utilityChipWidth)
+            XCTAssertEqual(chip.width, PrompterView.utilityChipWidth, accuracy: 1e-9)
+            XCTAssertEqual(chip.height, PrompterView.utilityChipHeight, accuracy: 1e-9)
+            XCTAssertEqual(chip.minY, PrompterView.chipTopPadding, accuracy: 1e-9)
             XCTAssertTrue(chip.minX >= 0 && chip.maxX <= f.picture.width, "inside the picture")
             XCTAssertTrue(chip.minY >= 0 && chip.maxY <= f.picture.height, "inside the picture")
-            XCTAssertEqual(chip.midY, f.picture.height / 2, accuracy: 1e-9)
+            XCTAssertLessThan(chip.midY, f.picture.height / 2, "top row")
             if railOnLeading {
-                XCTAssertEqual(chip.maxX, f.picture.width - PrompterView.chipEdgePadding, accuracy: 1e-9)
-                XCTAssertGreaterThan(chip.midX, f.picture.width / 2, "chip must be on the trailing half")
+                XCTAssertEqual(chip.minX, PrompterView.chipEdgePadding, accuracy: 1e-9,
+                               "top-left on a leading strip")
+                XCTAssertLessThan(chip.midX, f.picture.width / 2, "strip-side half")
             } else {
-                XCTAssertEqual(chip.minX, PrompterView.chipEdgePadding, accuracy: 1e-9)
-                XCTAssertLessThan(chip.midX, f.picture.width / 2, "chip must be on the leading half")
+                XCTAssertEqual(chip.maxX, f.picture.width - PrompterView.chipEdgePadding, accuracy: 1e-9,
+                               "top-right on a trailing strip")
+                XCTAssertGreaterThan(chip.midX, f.picture.width / 2, "strip-side half")
             }
             if let strip = f.strip {
                 let chipOnScreen = chip.offsetBy(dx: f.picture.minX, dy: f.picture.minY)
@@ -430,20 +691,65 @@ final class ReadingLineTests: XCTestCase {
         }
     }
 
-    func testStatusChipKeepsTheTopLeftInLandscape() {
-        for railOnLeading in [true, false] {
-            let f = PrompterFrame.make(
-                fullSize: CGSize(width: 852, height: 393),
-                safeArea: EdgeInsets(top: 0, leading: 59, bottom: 21, trailing: 59),
-                railOnLeading: railOnLeading)
-            let chip = PrompterView.statusChipRect(frame: f, showsTiming: true)
-            let what = "railOnLeading \(railOnLeading)"
-            XCTAssertEqual(chip.minX, PrompterView.chipEdgePadding, accuracy: 1e-9, "top-left (\(what))")
-            XCTAssertEqual(chip.minY, PrompterView.chipTopPadding, accuracy: 1e-9, "top-left (\(what))")
-            XCTAssertLessThan(chip.midY, f.picture.height / 2, "upper part of the picture (\(what))")
-            XCTAssertEqual(chip.width, PrompterView.statusChipMaxWidth, accuracy: 1e-9, "width (\(what))")
-            XCTAssertLessThanOrEqual(chip.maxY, PrompterView.chipClearanceWithTiming + 1e-9,
-                                     "the chip row ends at chipClearance (\(what))")
+    func testLandscapeChipsShareTheTopRowOnTheStripSideWithoutOverlappingOrCrossingTheCentre() throws {
+        let screens: [(name: String, width: CGFloat, height: CGFloat, side: CGFloat, bottom: CGFloat)] = [
+            ("17 Pro", 874, 402, 62, 21),
+            ("13 mini", 812, 375, 50, 21),
+            ("15 Pro", 852, 393, 59, 21)
+        ]
+        for screen in screens {
+            for railOnLeading in [true, false] {
+                let f = frame(screen.width, screen.height, bottom: screen.bottom,
+                              side: screen.side, railOnLeading: railOnLeading)
+                let utility = try XCTUnwrap(PrompterView.utilityChipRect(frame: f),
+                                            "\(screen.name) railLeading \(railOnLeading)")
+                for showsTiming in [false, true] {
+                    let status = PrompterView.statusChipRect(frame: f, showsTiming: showsTiming)
+                    let what = "\(screen.name) railLeading \(railOnLeading) timing \(showsTiming)"
+                    let pic = f.picture
+                    for (rect, who) in [(utility, "utility"), (status, "status")] {
+                        XCTAssertTrue(rect.minX >= -1e-9 && rect.maxX <= pic.width + 1e-9,
+                                      "\(who) inside horizontally (\(what))")
+                        XCTAssertTrue(rect.minY >= -1e-9 && rect.maxY <= pic.height + 1e-9,
+                                      "\(who) inside vertically (\(what))")
+                    }
+                    XCTAssertEqual(status.minY, utility.minY, accuracy: 1e-9, "same top row (\(what))")
+                    XCTAssertEqual(status.minY, PrompterView.chipTopPadding, accuracy: 1e-9, what)
+                    XCTAssertEqual(status.height,
+                                   PrompterView.statusChipHeight(showsTiming: showsTiming),
+                                   accuracy: 1e-9, what)
+                    XCTAssertEqual(
+                        status.width,
+                        min(PrompterView.statusChipMaxWidth,
+                            pic.width / 2 - PrompterView.chipEdgePadding
+                                - PrompterView.utilityChipWidth - 8),
+                        accuracy: 1e-9, "status chip width (\(what))")
+                    XCTAssertFalse(status.intersects(utility), "chips must not overlap (\(what))")
+                    XCTAssertFalse(status.insetBy(dx: -0.5, dy: -0.5).intersects(utility),
+                                   "the chips keep a gap (\(what))")
+                    if railOnLeading {
+                        XCTAssertEqual(status.minX, utility.maxX + 8, accuracy: 1e-9,
+                                       "status beside utility on a leading strip (\(what))")
+                        XCTAssertLessThanOrEqual(status.maxX, pic.width / 2 + 1e-9,
+                                                 "status must not cross the centre on a leading strip (\(what))")
+                        XCTAssertLessThan(status.midX, pic.width / 2, what)
+                        XCTAssertLessThanOrEqual(utility.maxX, pic.width / 2 + 1e-9,
+                                                 "utility must not cross the centre on a leading strip (\(what))")
+                    } else {
+                        XCTAssertEqual(status.maxX, utility.minX - 8, accuracy: 1e-9,
+                                       "status beside utility on a trailing strip (\(what))")
+                        XCTAssertGreaterThanOrEqual(status.minX, pic.width / 2 - 1e-9,
+                                                    "status must not cross the centre on a trailing strip (\(what))")
+                        XCTAssertGreaterThan(status.midX, pic.width / 2, what)
+                        XCTAssertGreaterThanOrEqual(utility.minX, pic.width / 2 - 1e-9,
+                                                    "utility must not cross the centre on a trailing strip (\(what))")
+                    }
+                    XCTAssertLessThanOrEqual(
+                        status.maxY,
+                        PrompterView.chipRowBottom(frame: f, showsTiming: showsTiming) + 1e-9,
+                        "the top row still ends at chipRowBottom (\(what))")
+                }
+            }
         }
     }
 
@@ -480,28 +786,4 @@ final class ReadingLineTests: XCTestCase {
             "the reading line at 100% must sit above the taller status chip too")
     }
 
-    func testTheMarginsClearTheVerticalChipInLandscape() throws {
-        for railOnLeading in [true, false] {
-            let f = PrompterFrame.make(
-                fullSize: CGSize(width: 852, height: 393),
-                safeArea: EdgeInsets(top: 0, leading: 59, bottom: 21, trailing: 59),
-                railOnLeading: railOnLeading)
-            let chip = try XCTUnwrap(PrompterView.utilityChipRect(frame: f))
-            let margins = PrompterView.pictureMargins(frame: f)
-            XCTAssertEqual(margins.rail, PrompterView.utilityChipColumnWidth)
-            XCTAssertEqual(margins.safeArea, 0)
-            let inset = ScriptMargins.inset(
-                safeArea: margins.safeArea, margin: 0, rail: margins.rail,
-                width: f.picture.width, fontSize: 32)
-            if railOnLeading {
-                // Strip leading -> chip trailing: the column's trailing edge
-                // must not reach the chip.
-                XCTAssertLessThanOrEqual(f.picture.width - inset, chip.minX + 0.5)
-            } else {
-                // Strip trailing -> chip leading: the column's leading edge
-                // must start past the chip.
-                XCTAssertGreaterThanOrEqual(inset, chip.maxX - 0.5)
-            }
-        }
-    }
 }

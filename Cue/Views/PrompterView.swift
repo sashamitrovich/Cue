@@ -175,26 +175,78 @@ struct PrompterView: View {
     /// of that keeps the word clear of the Dynamic Island rather than tucked
     /// behind it.
     private static let readingLineClearance: CGFloat = 0.75
-    /// The landscape settings panel covers the outer ~62% of the picture and
-    /// whatever black space lies beyond it, so the other part of the script —
-    /// including the reading line — stays visible and live while a setting is
-    /// being changed. It sits on the edge *opposite* the control strip or
-    /// rail, so it never covers the buttons that opened it.
+    /// The side panel's width: min(340, half the picture) on a phone, and
+    /// min(380, today's width) on iPad and Mac. The phone panel sits on the
+    /// picture's strip side, so the camera-side half of the script — the
+    /// reading line included — stays visible and live while a setting is
+    /// changed. On iPad and Mac it keeps today's side, opposite the rail; in
+    /// portrait it is also capped at 0.6 of the screen width (the old 62%
+    /// rule was wider than a centred form sheet should be on an iPad).
     ///
-    /// Half squeezed twenty rows into a column narrow enough that reaching
-    /// the lower ones took a long scroll, and a slider half as wide is half
-    /// as precise to set — and this panel is mostly sliders. From live
-    /// geometry, not `UIScreen`: the picture is not the screen any more.
-    ///
-    /// The result excludes the safe inset the panel adds on its outer edge.
+    /// From live geometry, not `UIScreen`: the picture is not the screen any
+    /// more. The result excludes the safe inset the panel adds on its outer
+    /// edge.
     private func settingsPanelWidth(frame: PrompterFrame, insets: EdgeInsets) -> CGFloat {
+        if usesPictureFrame {
+            return min(340, frame.picture.width * 0.5)
+        }
         let picture = frame.picture
         let keep = picture.width * 0.38
+        let today: CGFloat
         if railOnLeading {
             // Panel on the trailing edge.
-            return max(0, frame.fullSize.width - picture.minX - keep - insets.trailing)
+            today = frame.fullSize.width - picture.minX - keep - insets.trailing
+        } else {
+            today = picture.maxX - keep - insets.leading
         }
-        return max(0, picture.maxX - keep - insets.leading)
+        let cap = frame.isLandscape ? 380 : min(380, 0.6 * frame.fullSize.width)
+        return min(cap, max(0, today))
+    }
+
+    /// How tall the side panel is. On iPad and Mac in portrait it has to stop
+    /// above the bottom control bar: a stated reserve, never a measurement,
+    /// like the other chrome constants. The tallest bar — status, timing, the
+    /// take captions and the home-indicator inset — is about 162pt. The
+    /// safe-area top is also excluded so the panel's header clears it.
+    private static let portraitBarReserve: CGFloat = 180
+
+    /// Top padding of the panel: the safe-area top on iPad and Mac, so the
+    /// header never sits under the window's title area. A phone in landscape
+    /// has no top inset (the notch is on a side), so it is zero there.
+    private func panelTopPadding(frame: PrompterFrame, insets: EdgeInsets) -> CGFloat {
+        usesPictureFrame ? 0 : insets.top
+    }
+
+    private func settingsPanelHeight(frame: PrompterFrame, insets: EdgeInsets) -> CGFloat {
+        let top = panelTopPadding(frame: frame, insets: insets)
+        if usesPictureFrame || frame.isLandscape {
+            return max(0, frame.fullSize.height - top)
+        }
+        return max(0, frame.fullSize.height - top - Self.portraitBarReserve)
+    }
+
+    /// Which edge the side panel sits on. A phone puts it on the strip side
+    /// (the edge away from the camera), so the take buttons stay visible and
+    /// usable; iPad and Mac keep today's side, opposite the rail
+    /// (`railOnLeading ? .trailing : .leading`, which is leading in portrait
+    /// because there is no rail there).
+    private func panelOnLeading(frame: PrompterFrame) -> Bool {
+        usesPictureFrame ? railOnLeading : !railOnLeading
+    }
+
+    /// How far the panel is inset from the screen edge on its outer side. On
+    /// a phone it clears the strip, so the take buttons stay usable
+    /// (amendment 6); on iPad and Mac it clears the safe area, so nothing on
+    /// the panel's outer edge is clipped.
+    private func panelOuterPadding(frame: PrompterFrame, insets: EdgeInsets, onLeading: Bool) -> CGFloat {
+        let safe = onLeading ? insets.leading : insets.trailing
+        if usesPictureFrame {
+            let strip = onLeading
+                ? frame.picture.minX
+                : frame.fullSize.width - frame.picture.maxX
+            return max(strip, safe)
+        }
+        return safe
     }
 
     /// Whether this device gets the picture frame (iPhone only).
@@ -214,47 +266,156 @@ struct PrompterView: View {
             : PrompterFrame.fullScreen(fullSize: full, safeArea: insets, railOnLeading: railOnLeading)
     }
 
-    /// Everything the script path needs, in the picture's own coordinate
-    /// space (origin at the picture's top-left). One value, so the layout and
-    /// the reading-line drag cannot disagree about what the line may clear.
+    /// Everything the script path needs, in the script's own coordinate
+    /// space. On a phone that space spans the full screen width and the
+    /// picture's height (x 0..full width, y and height = the picture), so a
+    /// column moved toward the camera can use the black band beside the
+    /// picture while the vertical layout stays in picture space. On iPad and
+    /// Mac it is the full screen.
     private struct ScriptSpace {
-        /// The picture's size: the script's frame and clip.
+        /// The script's frame and clip.
         let size: CGSize
         /// What the reading line has to clear at its highest and lowest.
         let topInset: CGFloat
         let bottomInset: CGFloat
-        /// `ScriptMargins` results, already symmetric in the picture case.
+        /// The column's insets, already including the picture's offset in the
+        /// script space on a phone.
         let leadingInset: CGFloat
         let trailingInset: CGFloat
     }
 
-    private func scriptSpace(frame: PrompterFrame, insets: EdgeInsets) -> ScriptSpace {
-        let width = frame.picture.width
+    /// The physical text position in the current orientation: -1 left, +1
+    /// right. On a phone in landscape the stored value is camera-relative, so
+    /// it is converted with the strip side (the camera is opposite the
+    /// strip); portrait and iPad/Mac store it physically.
+    private func textPosition(forLandscape landscape: Bool, stripOnLeading: Bool) -> CGFloat {
+        if landscape {
+            return usesPictureFrame
+                ? LandscapeTextPosition.physical(stored: state.landscapeTextPosition,
+                                                 stripOnLeading: stripOnLeading)
+                : state.landscapeTextPosition
+        }
+        return state.textPosition
+    }
+
+    private func sideMargin(forLandscape landscape: Bool) -> CGFloat {
+        landscape ? state.landscapeSideMargin : state.sideMargin
+    }
+
+    private func cueLineFraction(forLandscape landscape: Bool) -> Double {
+        landscape ? state.landscapeCueLineFraction : state.cueLineFraction
+    }
+
+    private func setCueLineFraction(_ value: Double, landscape: Bool) {
+        if landscape {
+            state.landscapeCueLineFraction = value
+        } else {
+            state.cueLineFraction = value
+        }
+    }
+
+    /// Where the script column's leading and trailing insets are in the
+    /// script's space, for the current orientation.
+    ///
+    /// A pure function of geometry and settings, so `ReadingLineTests` covers
+    /// the bounds and the camera-side anchor without a simulator.
+    static func scriptInsets(
+        frame: PrompterFrame,
+        safeArea: EdgeInsets,
+        margin: CGFloat,
+        position: CGFloat,
+        fontSize: CGFloat,
+        railOnLeading: Bool,
+        usesPictureFrame: Bool
+    ) -> (leading: CGFloat, trailing: CGFloat) {
         if usesPictureFrame {
-            let margins = Self.pictureMargins(frame: frame)
-            let side = ScriptMargins.inset(
-                safeArea: margins.safeArea, margin: state.sideMargin, rail: margins.rail,
-                width: width, fontSize: state.fontSize)
+            let picture = frame.picture
+            let full = frame.fullSize
+            // Today's base inset, in the picture's width: the safe area the
+            // picture overlaps (zero wherever it is clear, as with a strip),
+            // the reader's margin, and in the no-strip fallback the floating
+            // take buttons' rail width. Landscape with a strip no longer
+            // charges a vertical chip column — the chips share the top row on
+            // the strip side now.
+            let overlap = max(frame.safeOverlap.leading, frame.safeOverlap.trailing)
+            let rail = frame.isFallback && frame.isLandscape ? railWidth : 0
+            let base = ScriptMargins.inset(
+                safeArea: overlap, margin: margin, rail: rail,
+                width: picture.width, fontSize: fontSize)
+            let leading = base + picture.minX
+            let trailing = base + (full.width - picture.maxX)
+            let minLeading: CGFloat
+            let minTrailing: CGFloat
+            if frame.isLandscape, let strip = frame.strip {
+                // Landscape with a strip: the camera side may slide out to
+                // that side's safe area (the Dynamic Island's black band), and
+                // the strip side never reaches the take-button strip.
+                let stripWidth = strip.width
+                let stripMinimum = stripWidth + ScriptMargins.minimumGap
+                let cameraMinimum = frame.stripOnLeading
+                    ? max(safeArea.trailing, ScriptMargins.minimumGap)
+                    : max(safeArea.leading, ScriptMargins.minimumGap)
+                if frame.stripOnLeading {
+                    minLeading = stripMinimum
+                    minTrailing = cameraMinimum
+                } else {
+                    minLeading = cameraMinimum
+                    minTrailing = stripMinimum
+                }
+            } else {
+                // Portrait and the no-strip fallback: only the safe area (or
+                // the 8pt gap) has to be respected on either side.
+                minLeading = max(safeArea.leading, ScriptMargins.minimumGap)
+                minTrailing = max(safeArea.trailing, ScriptMargins.minimumGap)
+            }
+            return ScriptMargins.shifted(
+                leading: leading, trailing: trailing,
+                minLeading: minLeading, minTrailing: minTrailing, position: position)
+        }
+        // iPad and Mac keep the full-bleed layout: today's two insets, plus
+        // the rail in landscape, with the same minimums and the shared shift.
+        let width = frame.picture.width
+        let railLeading = frame.isLandscape && railOnLeading ? railWidth : 0
+        let railTrailing = frame.isLandscape && !railOnLeading ? railWidth : 0
+        let leading = ScriptMargins.inset(
+            safeArea: safeArea.leading, margin: margin, rail: railLeading,
+            width: width, fontSize: fontSize)
+        let trailing = ScriptMargins.inset(
+            safeArea: safeArea.trailing, margin: margin, rail: railTrailing,
+            width: width, fontSize: fontSize)
+        return ScriptMargins.shifted(
+            leading: leading, trailing: trailing,
+            minLeading: max(safeArea.leading, ScriptMargins.minimumGap) + railLeading,
+            minTrailing: max(safeArea.trailing, ScriptMargins.minimumGap) + railTrailing,
+            position: position)
+    }
+
+    private func scriptSpace(frame: PrompterFrame, insets: EdgeInsets) -> ScriptSpace {
+        let landscape = frame.isLandscape
+        let position = textPosition(forLandscape: landscape, stripOnLeading: frame.stripOnLeading)
+        let sides = Self.scriptInsets(
+            frame: frame, safeArea: insets, margin: sideMargin(forLandscape: landscape),
+            position: position, fontSize: state.fontSize, railOnLeading: railOnLeading,
+            usesPictureFrame: usesPictureFrame)
+        if usesPictureFrame {
             return ScriptSpace(
-                size: frame.picture.size,
+                // Full screen width: the column can move into the black band
+                // beside the picture without being clipped by it. y and height
+                // stay the picture's, so the reading line and scroll offsets
+                // are still in picture space vertically.
+                size: CGSize(width: frame.fullSize.width, height: frame.picture.height),
                 topInset: Self.pictureReadingLineTopInset(frame: frame, showsTiming: state.showTiming),
                 bottomInset: Self.pictureReadingLineBottomInset(frame: frame, showsTiming: state.showTiming),
-                leadingInset: side, trailingInset: side)
+                leadingInset: sides.leading, trailingInset: sides.trailing)
         }
         // iPad and Mac keep the full-bleed layout: the "picture" is the whole
         // screen, and the script clears the safe areas and the rail itself.
         return ScriptSpace(
             size: frame.picture.size,
-            topInset: readingLineTopInset(insets: insets),
-            bottomInset: readingLineBottomInset(insets: insets),
-            leadingInset: ScriptMargins.inset(
-                safeArea: insets.leading, margin: state.sideMargin,
-                rail: isLandscape && railOnLeading ? Self.railWidth : 0,
-                width: width, fontSize: state.fontSize),
-            trailingInset: ScriptMargins.inset(
-                safeArea: insets.trailing, margin: state.sideMargin,
-                rail: isLandscape && !railOnLeading ? Self.railWidth : 0,
-                width: width, fontSize: state.fontSize))
+            topInset: Self.readingLineTopInset(
+                safeAreaTop: insets.top, isLandscape: landscape, showsTiming: state.showTiming),
+            bottomInset: Self.readingLineBottomInset(safeAreaBottom: insets.bottom),
+            leadingInset: sides.leading, trailingInset: sides.trailing)
     }
 
     /// Where the reading line sits, from the setting.
@@ -364,12 +525,24 @@ struct PrompterView: View {
             // can go" actually means. `fontSize` is a setting rather than a
             // measurement, so this stays a pure function of geometry.
             //
-            // In picture space: the script, its reading line and its band
-            // all live in the recorded frame, not the screen.
+            // In the script's space: on a phone it spans the full screen
+            // width and the picture's height, so a column moved toward the
+            // camera can use the black band beside the picture; vertically it
+            // is still picture space, so the reading line and scroll offsets
+            // are measured from the picture's top.
             let frame = makeFrame(geo: geo, insets: insets)
             let space = scriptSpace(frame: frame, insets: insets)
+            // Live geometry chooses which orientation's values apply — not
+            // the latched `isLandscapeLayout`, which is written one pass late.
+            let landscape = frame.isLandscape
+            let currentCueLineFraction = cueLineFraction(forLandscape: landscape)
+            let currentSideMargin = sideMargin(forLandscape: landscape)
+            let currentTextPosition = textPosition(
+                forLandscape: landscape, stripOnLeading: frame.stripOnLeading)
+            let settingsOnLeading = panelOnLeading(frame: frame)
+            let showsSettingsPanel = showSettings && (!usesPictureFrame || frame.isLandscape)
             let cueY = Self.cueY(
-                fraction: state.cueLineFraction,
+                fraction: currentCueLineFraction,
                 fullHeight: space.size.height,
                 topInset: space.topInset,
                 bottomInset: space.bottomInset,
@@ -383,7 +556,7 @@ struct PrompterView: View {
                 // own accessibility elements.
                 if usesPictureFrame { pictureFrameElement(frame: frame) }
                 cameraLayer(frame: frame)
-                scriptLayer(frame: frame, space: space, cueY: cueY)
+                scriptLayer(frame: frame, space: space, cueY: cueY, landscape: landscape)
 
                 if usesPictureFrame {
                     pictureTicks(frame: frame)
@@ -570,7 +743,7 @@ struct PrompterView: View {
                 }
                 lastFrameKeyIndex = state.displayIndex
             }
-            .onChange(of: state.cueLineFraction) { _ in
+            .onChange(of: currentCueLineFraction) { _ in
                 // Same clamp as the layout above, or the script would scroll
                 // to a line the chrome is covering.
                 recomputeTarget(cueY: cueY)
@@ -578,6 +751,21 @@ struct PrompterView: View {
             .onChange(of: state.fontSize) { _ in
                 // Word frames are re-measured after the relayout, so let that
                 // land before repositioning against the reading line.
+                DispatchQueue.main.async {
+                    recomputeTarget(cueY: cueY)
+                }
+            }
+            .onChange(of: currentTextPosition) { _ in
+                // Moving the column re-measures (or at least re-lays out) the
+                // words; let the new frames land before re-targeting, as for
+                // a font size change.
+                DispatchQueue.main.async {
+                    recomputeTarget(cueY: cueY)
+                }
+            }
+            .onChange(of: currentSideMargin) { _ in
+                // Insets change the wrapping too, and a side margin can change
+                // without the active word's row moving; re-target explicitly.
                 DispatchQueue.main.async {
                     recomputeTarget(cueY: cueY)
                 }
@@ -603,8 +791,13 @@ struct PrompterView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
                 // Still needed for landscapeLeft <-> landscapeRight, where
-                // the geometry above never changes.
+                // the geometry above never changes. The notification can fire
+                // before the scene has settled on the new side, so re-read it
+                // again half a second later (amendment 5).
                 DispatchQueue.main.async { syncInterfaceOrientation() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    syncInterfaceOrientation()
+                }
             }
             .onReceive(speech.$errorMessage.compactMap { $0 }) { showError($0) }
             // A language model downloading for the on-device engine (#25):
@@ -688,41 +881,50 @@ struct PrompterView: View {
                 showNotice("Engine: \(engine)", icon: "waveform")
             }
             #endif
-            // Portrait presents the controls as a sheet; landscape slides
-            // them in beside the script instead.
-            //
-            // A sheet cannot do the landscape job. `presentationDetents` is
-            // ignored in compact height, so the sheet covers the whole screen
-            // — and the whole reason for opening it is to watch what a
-            // setting does to the script. A translucent background would only
-            // mean reading the script through frosted glass, and would cost
-            // an iOS 16.4 deployment target for the privilege. A wide screen
-            // wants a panel down one side, with the script live on the other.
+            // Phone portrait keeps its partial sheet. Landscape on a phone,
+            // and BOTH orientations on iPad and Mac, use a see-through side
+            // panel instead: a form sheet is centred and covers the script —
+            // and a setting you cannot see the effect of is not a setting you
+            // can judge. The phone panel sits on the strip side (the edge away
+            // from the camera), so the camera-side half of the script and the
+            // take buttons stay visible and usable; iPad/Mac keep the side
+            // opposite the rail.
             .sheet(isPresented: Binding(
-                get: { showSettings && !isLandscape },
+                get: { showSettings && usesPictureFrame && !frame.isLandscape },
                 set: { if !$0 { showSettings = false } }
             )) {
-                PrompterControlsSheet(camera: camera, state: state)
+                PrompterControlsSheet(
+                    camera: camera, state: state,
+                    isLandscape: false,
+                    isPhone: usesPictureFrame,
+                    stripOnLeading: frame.stripOnLeading)
             }
-            .overlay(alignment: railOnLeading ? .trailing : .leading) {
-                if isLandscape, showSettings {
-                    PrompterControlsSheet(camera: camera, state: state) {
+            .overlay(alignment: settingsOnLeading ? .topLeading : .topTrailing) {
+                if showsSettingsPanel {
+                    PrompterControlsSheet(
+                        camera: camera, state: state,
+                        isLandscape: frame.isLandscape,
+                        isPhone: usesPictureFrame,
+                        stripOnLeading: frame.stripOnLeading
+                    ) {
                         showSettings = false
                     }
                     // Both dimensions, explicitly, so the panel is sized by
-                    // the screen rather than by whatever the Form inside it
+                    // live geometry rather than by whatever the Form inside it
                     // would otherwise negotiate with an overlay.
-                    .frame(width: settingsPanelWidth(frame: frame, insets: insets), height: frame.fullSize.height)
-                    // The prompter bleeds to the edges, so without this the
-                    // panel's own controls run under the rounded corner and
-                    // the buttons nearest the edge are clipped.
-                    .padding(.trailing, railOnLeading ? insets.trailing : 0)
-                    .padding(.leading, railOnLeading ? 0 : insets.leading)
-                    // The panel is opaque on its own edge: a Form drawn
-                    // straight over the script would leave words showing
-                    // through the gaps between its rows.
-                    .background(.regularMaterial)
-                    .transition(.move(edge: railOnLeading ? .trailing : .leading))
+                    .frame(
+                        width: settingsPanelWidth(frame: frame, insets: insets),
+                        height: settingsPanelHeight(frame: frame, insets: insets),
+                        alignment: .top)
+                    // Padded clear of the strip on a phone (amendment 6) and of
+                    // the safe area on iPad/Mac, so nothing on the panel's outer
+                    // edge is clipped and the take strip stays usable. The
+                    // panel is see-through itself; no material behind it.
+                    .padding(
+                        settingsOnLeading ? .leading : .trailing,
+                        panelOuterPadding(frame: frame, insets: insets, onLeading: settingsOnLeading))
+                    .padding(.top, panelTopPadding(frame: frame, insets: insets))
+                    .transition(.move(edge: settingsOnLeading ? .leading : .trailing))
                 }
             }
             .animation(.easeInOut(duration: 0.25), value: showSettings)
@@ -786,21 +988,6 @@ struct PrompterView: View {
     /// on: measuring the chrome once made the line's position depend on when
     /// the measurement landed, and left the line and the script 45pt apart.
     ///
-    /// Used by both the layout and the drag, deliberately in one place — if
-    /// those two disagreed, dragging the line would move it somewhere the
-    /// slider could not express.
-    private func readingLineTopInset(insets: EdgeInsets) -> CGFloat {
-        Self.readingLineTopInset(
-            safeAreaTop: insets.top,
-            isLandscape: isLandscape,
-            showsTiming: state.showTiming
-        )
-    }
-
-    private func readingLineBottomInset(insets: EdgeInsets) -> CGFloat {
-        Self.readingLineBottomInset(safeAreaBottom: insets.bottom)
-    }
-
     /// The testable form. This is deliberately not a method on the view: the
     /// landscape-bar bug lived in exactly this decision, and a private view
     /// method cannot be reached from a test — the arithmetic below it was
@@ -892,37 +1079,21 @@ struct PrompterView: View {
         return bottom
     }
 
-    /// Inputs to `ScriptMargins.inset` for the picture, the same on both
-    /// sides: the script is centred on the picture. Where the picture stays
-    /// clear of the safe areas (every case with a strip) the safe area adds
-    /// nothing; in landscape strip mode both sides clear the vertical utility
-    /// chip column so the centred script never runs under it. In the fallback
-    /// the picture is the screen: the safe area counts, and in landscape the
-    /// take buttons float over the thumb edge, so both sides clear a rail's
-    /// width to stay symmetric.
-    static func pictureMargins(frame: PrompterFrame) -> (safeArea: CGFloat, rail: CGFloat) {
-        let safeArea = max(frame.safeOverlap.leading, frame.safeOverlap.trailing)
-        if frame.isFallback {
-            return (safeArea, frame.isLandscape ? railWidth : 0)
-        }
-        return (0, frame.isLandscape ? utilityChipColumnWidth : 0)
-    }
-
     /// Width of the dark outline around the script's words, in points.
     private var outlineWidth: CGFloat { max(1, state.fontSize * 0.022) }
 
-    private func scriptLayer(frame: PrompterFrame, space: ScriptSpace, cueY: CGFloat) -> some View {
+    private func scriptLayer(frame: PrompterFrame, space: ScriptSpace, cueY: CGFloat, landscape: Bool) -> some View {
         // The flow reports a height far taller than the screen, and a ZStack
         // sizes itself to its largest child — without pinning this to the
-        // picture's frame the whole prompter lays out oversized.
+        // script's frame the whole prompter lays out oversized.
         ScrollFlow(
             state: state,
             wordFrames: $wordFrames,
             topInset: cueY,
             bottomInset: space.size.height * 0.6,
-            // The margins are in picture space and already include whatever
-            // the script has to clear (see `scriptSpace`). The reader's margin
-            // is added on top.
+            // The margins are in the script's space and already include
+            // whatever the script has to clear (see `scriptSpace`). The
+            // reader's margin is added on top.
             leadingInset: space.leadingInset,
             trailingInset: space.trailingInset
         )
@@ -1004,7 +1175,7 @@ struct PrompterView: View {
         // screen while the active word it's meant to mark moved to the
         // raw bottom, so the two only lined up before mirroring existed.
         .overlay(alignment: .top) {
-            readingLine(cueY: cueY, space: space)
+            readingLine(cueY: cueY, space: space, landscape: landscape)
                 .scaleEffect(x: 1, y: state.mirror ? -1 : 1)
         }
         .overlay(alignment: .top) {
@@ -1022,12 +1193,14 @@ struct PrompterView: View {
             }
         }
         // Placed on the screen last, after the mirror flip above: the flip
-        // pivots on the picture's own centre, and a reflection about a box's
-        // own centre maps the box onto itself. Positioning first would make
-        // the flip pivot on an offset frame and relocate the picture. The
-        // outer frame is the full screen, so `position` is in screen
-        // coordinates (origin at the screen's top-left).
-        .position(x: frame.picture.midX, y: frame.picture.midY)
+        // pivots on the script space's own centre, and a reflection about a
+        // box's own centre maps the box onto itself. Positioning first would
+        // make the flip pivot on an offset frame and relocate it. The outer
+        // frame is the full screen, so `position` is in screen coordinates
+        // (origin at the screen's top-left). On a phone the script space is
+        // the full screen width and the picture's height, centred on the
+        // picture vertically; iPad and Mac are the full screen.
+        .position(x: frame.fullSize.width / 2, y: frame.picture.midY)
         .frame(width: frame.fullSize.width, height: frame.fullSize.height)
     }
 
@@ -1046,7 +1219,7 @@ struct PrompterView: View {
     /// It sits just *under* the row being read, and the handle is a dimmed
     /// amber: drawn through the middle of the row at full amber, it read as a
     /// strike-through in the same colour as the word being read.
-    private func readingLine(cueY: CGFloat, space: ScriptSpace) -> some View {
+    private func readingLine(cueY: CGFloat, space: ScriptSpace, landscape: Bool) -> some View {
         HStack(spacing: 6) {
             Capsule()
                 .fill(Self.accent.opacity(isDraggingLine ? 1 : 0.55))
@@ -1064,22 +1237,23 @@ struct PrompterView: View {
                             // the row it marks, and its middle is half its
                             // height under the line's top. Without that half
                             // the handle came to rest 2 pt under the finger.
-                            state.cueLineFraction = Self.cueFraction(
+                            setCueLineFraction(Self.cueFraction(
                                 y: value.location.y - Self.readingLineDrop(fontSize: state.fontSize)
                                     - Self.readingLineHandleHeight / 2,
                                 fullHeight: space.size.height,
                                 topInset: space.topInset,
                                 bottomInset: space.bottomInset,
                                 fontSize: state.fontSize
-                            )
+                            ), landscape: landscape)
                         }
                         .onEnded { _ in isDraggingLine = false }
                 )
                 .accessibilityLabel("Reading line position")
-                .accessibilityValue("\(Int(state.cueLineFraction * 100)) percent")
+                .accessibilityValue("\(Int(cueLineFraction(forLandscape: landscape) * 100)) percent")
                 .accessibilityAdjustableAction { direction in
                     let delta = direction == .increment ? 0.05 : -0.05
-                    state.cueLineFraction = min(1, max(0, state.cueLineFraction + delta))
+                    let current = cueLineFraction(forLandscape: landscape)
+                    setCueLineFraction(min(1, max(0, current + delta)), landscape: landscape)
                 }
             Rectangle()
                 .fill(.white.opacity(0.14))
@@ -1462,15 +1636,9 @@ struct PrompterView: View {
     /// The utility chip's height: one glass button and the chip's own 4pt
     /// padding above and below.
     static let utilityChipHeight: CGFloat = glassButtonSize + 8
-    /// The rail the script clears in landscape strip mode: the vertical chip
-    /// column (button plus padding) and a stated 8pt gap so the script never
-    /// touches it. Applied to both sides, so the centred column clears the
-    /// chip whichever side it is on and stays symmetric.
-    static let utilityChipColumnWidth: CGFloat = glassButtonSize + 8 + 8
-    /// The widest the status chip gets. It no longer shares the top row with
-    /// the utility chip in strip mode, but a single-line chip that scales
-    /// rather than wraps keeps the same height at any width, so this cap is
-    /// kept — widening the room did not change the measured `chipClearance`.
+    /// The widest the status chip gets. In landscape with a strip it is also
+    /// capped at the strip-side half of the picture (see `statusChipRect`), so
+    /// the two chips share the top row without crossing the centre tick.
     static let statusChipMaxWidth: CGFloat = 210
     /// Tick marks at the picture's top and bottom centre.
     static let tickLength: CGFloat = 14
@@ -1480,23 +1648,21 @@ struct PrompterView: View {
     /// no-strip fallback, and iPad/Mac which do not use the picture frame).
     ///
     /// Portrait with a strip: bottom-trailing, above the black band.
-    /// Landscape with a strip: vertically centred on the picture's edge
-    /// *opposite* the strip, never in the black beside it (the Dynamic
-    /// Island lives on that side's black margin). Pure geometry — never a
+    /// Landscape with a strip: horizontal at the top corner on the strip side
+    /// (away from the camera), sharing the top row with the status chip. The
+    /// status chip sits beside it, nearer the centre. Pure geometry — never a
     /// measurement.
     static func utilityChipRect(frame: PrompterFrame) -> CGRect? {
         guard !frame.isFallback else { return nil }
         let width = frame.picture.width
         let height = frame.picture.height
-        if frame.isLandscape {
-            let size = CGSize(width: utilityChipHeight, height: utilityChipWidth)
-            let x = frame.stripOnLeading
-                ? width - chipEdgePadding - size.width   // chip on the trailing edge
-                : chipEdgePadding                        // chip on the leading edge
-            return CGRect(x: x, y: (height - size.height) / 2,
-                          width: size.width, height: size.height)
-        }
         let size = CGSize(width: utilityChipWidth, height: utilityChipHeight)
+        if frame.isLandscape {
+            let x = frame.stripOnLeading
+                ? chipEdgePadding
+                : width - chipEdgePadding - size.width
+            return CGRect(x: x, y: chipTopPadding, width: size.width, height: size.height)
+        }
         return CGRect(x: width - chipEdgePadding - size.width,
                       y: height - chipBottomPadding - size.height,
                       width: size.width, height: size.height)
@@ -1509,11 +1675,13 @@ struct PrompterView: View {
     /// Portrait with a strip: bottom-leading, sharing the utility chip's row
     /// and its bottom padding, so the two bottoms line up. Its width keeps the
     /// old top row's rule — `statusChipMaxWidth`, capped so it cannot reach the
-    /// utility chip (205pt on a 393pt picture, 187pt on a 375pt one). Landscape
-    /// (either thumb edge) and the no-strip fallback keep the top-left
-    /// placement, with the fallback's safe-area offsets and the room it leaves
-    /// for the utility chip in the top-right corner. Pure geometry, like
-    /// `utilityChipRect`.
+    /// utility chip (205pt on a 393pt picture, 187pt on a 375pt one).
+    /// Landscape with a strip: the same top row as the horizontal utility
+    /// chip, on the strip side (away from the camera), beside it and capped
+    /// at `picture.width / 2` so it never crosses the centre tick
+    /// (amendment 3; mirrored for a leading strip). The no-strip fallback
+    /// keeps the top-left placement with the room it leaves for the utility
+    /// chip in the top-right corner. Pure geometry, like `utilityChipRect`.
     static func statusChipRect(frame: PrompterFrame, showsTiming: Bool) -> CGRect {
         let pic = frame.picture
         let height = statusChipHeight(showsTiming: showsTiming)
@@ -1523,6 +1691,17 @@ struct PrompterView: View {
             return CGRect(x: chipEdgePadding,
                           y: pic.height - chipBottomPadding - height,
                           width: max(0, width), height: height)
+        }
+        if !frame.isFallback, frame.isLandscape {
+            // On the strip-side half of the picture, beside the utility chip,
+            // its far edge at the centre tick at most (amendment 3).
+            let width = max(0, min(
+                statusChipMaxWidth,
+                pic.width / 2 - chipEdgePadding - utilityChipWidth - 8))
+            let x = frame.stripOnLeading
+                ? chipEdgePadding + utilityChipWidth + 8
+                : pic.width - chipEdgePadding - utilityChipWidth - 8 - width
+            return CGRect(x: x, y: chipTopPadding, width: width, height: height)
         }
         let fallback = frame.isFallback
         let lead = chipEdgePadding + (fallback ? frame.safeOverlap.leading : 0)
@@ -1571,10 +1750,16 @@ struct PrompterView: View {
     /// chips on the picture, the take buttons in the black strip, and the
     /// banners. Nothing here is a full-width bar.
     private func pictureChrome(frame: PrompterFrame) -> some View {
-        ZStack {
+        // While the phone landscape settings panel is open the two chips are
+        // hidden (amendment 6): the panel sits on their side, and the take
+        // buttons stay visible and usable in the strip beside it.
+        let hideChips = showSettings && frame.isLandscape
+        return ZStack {
             pictureBanners(frame: frame)
-            statusChipRow(frame: frame)
-            utilityChip(frame: frame)
+            if !hideChips {
+                statusChipRow(frame: frame)
+                utilityChip(frame: frame)
+            }
             controlStrip(frame: frame)
         }
         .frame(width: frame.fullSize.width, height: frame.fullSize.height)
@@ -1583,7 +1768,8 @@ struct PrompterView: View {
     /// The status chip: status line and recording mark in its first row,
     /// timing and the quality pill in its second. Placed by `statusChipRect`,
     /// which the tests pin — bottom-leading in the same row as the utility
-    /// chip in portrait, top-left in landscape and the no-strip fallback.
+    /// chip in portrait, and beside the horizontal utility chip in the top
+    /// row on the strip side in landscape; the fallback keeps the top-left.
     private func statusChipRow(frame: PrompterFrame) -> some View {
         let pic = frame.picture
         let rect = Self.statusChipRect(frame: frame, showsTiming: state.showTiming)
@@ -1600,10 +1786,11 @@ struct PrompterView: View {
     }
 
     /// The utility chip (camera, settings, exit) in the phone layout. With a
-    /// strip it leaves the top row: portrait docks it bottom-trailing above
-    /// the black band, landscape stacks it vertically on the picture's edge
-    /// opposite the strip. Without a strip it keeps the legacy top-right
-    /// corner, exactly as before.
+    /// strip it leaves the legacy top-right corner: portrait docks it
+    /// bottom-trailing above the black band, and landscape puts it horizontal
+    /// at the picture's top corner on the strip side, on the same top row as
+    /// the status chip. Without a strip it keeps the legacy top-right corner,
+    /// exactly as before.
     @ViewBuilder
     private func utilityChip(frame: PrompterFrame) -> some View {
         let pic = frame.picture
@@ -1612,27 +1799,32 @@ struct PrompterView: View {
             let top = Self.chipTopPadding + frame.safeOverlap.top
             HStack(alignment: .top, spacing: 0) {
                 Spacer(minLength: 0)
-                utilityChipBacking(vertical: false)
+                utilityChipBacking()
             }
             .padding(.trailing, trail)
             .padding(.top, top)
             .frame(width: pic.width, height: pic.height, alignment: .top)
             .position(x: pic.midX, y: pic.midY)
         } else if frame.isLandscape {
-            let onTrailing = frame.stripOnLeading
-            HStack(alignment: .center, spacing: 0) {
-                if onTrailing { Spacer(minLength: 0) }
-                utilityChipBacking(vertical: true)
-                if !onTrailing { Spacer(minLength: 0) }
+            let onLeading = frame.stripOnLeading
+            HStack(alignment: .top, spacing: 0) {
+                if onLeading {
+                    utilityChipBacking()
+                    Spacer(minLength: 0)
+                } else {
+                    Spacer(minLength: 0)
+                    utilityChipBacking()
+                }
             }
-            .padding(.leading, onTrailing ? 0 : Self.chipEdgePadding)
-            .padding(.trailing, onTrailing ? Self.chipEdgePadding : 0)
-            .frame(width: pic.width, height: pic.height, alignment: .center)
+            .padding(.leading, onLeading ? Self.chipEdgePadding : 0)
+            .padding(.trailing, onLeading ? 0 : Self.chipEdgePadding)
+            .padding(.top, Self.chipTopPadding)
+            .frame(width: pic.width, height: pic.height, alignment: .top)
             .position(x: pic.midX, y: pic.midY)
         } else {
             HStack(alignment: .bottom, spacing: 0) {
                 Spacer(minLength: 0)
-                utilityChipBacking(vertical: false)
+                utilityChipBacking()
             }
             .padding(.trailing, Self.chipEdgePadding)
             .padding(.bottom, Self.chipBottomPadding)
@@ -1641,18 +1833,13 @@ struct PrompterView: View {
         }
     }
 
-    /// The three buttons on one small backing, on the given axis.
-    private func utilityChipBacking(vertical: Bool) -> some View {
-        Group {
-            if vertical {
-                VStack(spacing: Self.glassButtonGap) { utilityButtons }
-            } else {
-                HStack(spacing: Self.glassButtonGap) { utilityButtons }
-            }
-        }
-        .padding(4)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 0.5))
+    /// The three buttons on one small backing. Always horizontal now: both
+    /// landscape corners and portrait use the same row.
+    private func utilityChipBacking() -> some View {
+        HStack(spacing: Self.glassButtonGap) { utilityButtons }
+            .padding(4)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 0.5))
     }
 
     /// The first thing in the status chip: the recording tally while a take
@@ -1788,19 +1975,19 @@ struct PrompterView: View {
 
     /// Transient messages along the picture's bottom edge, clear of the
     /// floating buttons when there is no strip for them, and clear of the
-    /// whole chip row where the chips now share the picture's bottom row.
+    /// whole chip row where the chips share the picture's bottom row in
+    /// portrait. Landscape with a strip puts both chips in the top row now, so
+    /// the banners no longer reserve a side column there.
     private func pictureBanners(frame: PrompterFrame) -> some View {
         let pic = frame.picture
         let clearsButtons = frame.isFallback
         let clearsBottomChip = !frame.isFallback && !frame.isLandscape
-        let clearsSideChip = !frame.isFallback && frame.isLandscape
         let bottom = frame.safeOverlap.bottom
             + (clearsButtons && !frame.isLandscape ? Self.takeButtonSize + 24 : 0)
             + (clearsBottomChip
                 ? Self.pictureBottomChipRowHeight(showsTiming: state.showTiming)
                 : 0)
-        let side = (clearsButtons && frame.isLandscape ? Self.railWidth + Self.edgeGap : 0)
-            + (clearsSideChip ? Self.utilityChipColumnWidth : 0)
+        let side = clearsButtons && frame.isLandscape ? Self.railWidth + Self.edgeGap : 0
         return VStack(spacing: 0) {
             Spacer(minLength: 0)
             banners

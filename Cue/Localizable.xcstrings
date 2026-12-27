@@ -4424,6 +4424,174 @@
           }
         }
       }
+    },
+    "Text position": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posição do texto"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posición del texto"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posizione del testo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textposition"
+          }
+        }
+      }
+    },
+    "Centred": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centralizado"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centrado"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centrato"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zentriert"
+          }
+        }
+      }
+    },
+    "Left %lld%%": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esquerda %lld%%"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Izquierda %lld%%"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinistra %lld%%"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links %lld%%"
+          }
+        }
+      }
+    },
+    "Right %lld%%": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direita %lld%%"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Derecha %lld%%"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destra %lld%%"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechts %lld%%"
+          }
+        }
+      }
+    },
+    "Widen the side margins to make room to move the text.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aumente as margens laterais para abrir espaço e mover o texto."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sube los márgenes laterales para hacer sitio y mover el texto."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aumenta i margini laterali per fare spazio e spostare il testo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erhöhe die Seitenränder, um Platz zum Verschieben des Textes zu schaffen."
+          }
+        }
+      }
+    },
+    "Slides the script column from the centre toward either side without changing its width. On a phone held sideways it can move toward the camera, which is where your eyes are anyway — the text is never recorded, so the video does not change. Widen the side margins first if it has nowhere to go.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desliza a coluna do roteiro do centro para um dos lados sem mudar a largura. Em um celular na horizontal, ela pode ir em direção à câmera, que é para onde seus olhos olham de qualquer forma — o texto nunca é gravado, então o vídeo não muda. Aumente primeiro as margens laterais se não houver espaço para mover."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desliza la columna del guion desde el centro hacia cualquiera de los lados sin cambiar su anchura. En un teléfono en horizontal puede moverse hacia la cámara, que es hacia donde miran tus ojos de todos modos: el texto nunca se graba, así que el vídeo no cambia. Sube primero los márgenes laterales si no tiene sitio adonde moverse."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sposta la colonna dello script dal centro verso uno dei due lati senza cambiarne la larghezza. Su un telefono in orizzontale può spostarsi verso la fotocamera, che è comunque dove guardano i tuoi occhi: il testo non viene mai registrato, quindi il video non cambia. Aumenta prima i margini laterali se non ha spazio per muoversi."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschiebt die Skriptspalte von der Mitte zu einer Seite, ohne ihre Breite zu ändern. Auf einem quer gehaltenen Telefon kann sie zur Kamera wandern – dorthin, wo deine Augen ohnehin hinsehen; der Text wird nie mitgefilmt, das Video bleibt also unverändert. Erhöhe zuerst die Seitenränder, wenn die Spalte keinen Platz zum Verschieben hat."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

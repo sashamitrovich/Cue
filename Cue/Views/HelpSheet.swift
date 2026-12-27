@@ -46,6 +46,7 @@ struct HelpSheet: View {
                     explain("HD / 4K", "Recording size and frame rate, offered only as far as your device's camera supports. Stop recording to change them.")
                     explain("Mirror", "Flips the script top-to-bottom for teleprompter rigs that bounce the screen off a sheet of glass in front of the lens; the reflection turns it back the right way round. The controls stay exactly where they are and read normally, since you look at them directly rather than through the glass. Reading straight from the phone? Leave it off.")
                     explain("Reading line", "The marked line your eyes read from. Adjust it any time from the settings button, to keep it as near to the lens as possible.")
+                    explain("Text position", "Slides the script column from the centre toward either side without changing its width. On a phone held sideways it can move toward the camera, which is where your eyes are anyway — the text is never recorded, so the video does not change. Widen the side margins first if it has nowhere to go.")
                     explain("Text and Dim", "Text fades the script so more of the camera shows through; Dim darkens the picture behind it. Between them you can keep the words legible over any background.")
                     explain("Timing", "Elapsed speaking time, an estimate of what's left, and your pace. The estimate is marked with a ~ until On Cue has heard enough of the take to measure how fast you actually talk.")
                 }

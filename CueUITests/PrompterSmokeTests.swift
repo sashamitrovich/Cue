@@ -177,8 +177,11 @@ final class PrompterSmokeTests: XCTestCase {
         func launch(mirror: Bool) -> XCUIApplication {
             let app = XCUIApplication()
             // Margin 0 makes the script's inset the fixed gap, 8 pt, in any
-            // picture width.
-            app.launchArguments = ["-uiTestingNoCamera", "-uiTestingSideMargin", "0"]
+            // picture width. Text position 0 keeps the column centred on the
+            // script space (which spans the picture), so the first word
+            // starts 8 pt inside the picture in every orientation.
+            app.launchArguments = ["-uiTestingNoCamera", "-uiTestingSideMargin", "0",
+                                   "-uiTestingTextPosition", "0"]
                 + (mirror ? ["-uiTestingMirrorOn"] : [])
             XCUIDevice.shared.orientation = .portrait
             app.launch()
@@ -215,10 +218,10 @@ final class PrompterSmokeTests: XCTestCase {
                                  "the line starts at \(handle.frame.midY), too near \(target) to prove a drag (\(what))")
             // The element's frame is the whole line, centred on it; the grab
             // handle is the 26 pt capsule at its leading end, inside the
-            // script's leading inset — the fixed 8pt gap, plus the 60pt
-            // utility-chip column in landscape (the margin is 0 in this test).
-            let landscape = picture.width > picture.height
-            let leadingInset: CGFloat = landscape ? 68 : 8
+            // script's leading inset — the fixed 8pt gap in both orientations
+            // now (the margin is 0 and the text position 0 here; there is no
+            // vertical chip column to clear any more).
+            let leadingInset: CGFloat = 8
             let x = picture.minX + leadingInset + 13
             let origin = app.coordinate(withNormalizedOffset: .zero)
             let from = origin.withOffset(CGVector(dx: x, dy: handle.frame.midY))
@@ -249,10 +252,11 @@ final class PrompterSmokeTests: XCTestCase {
 
             let word = app.staticTexts.matching(identifier: "Being").firstMatch
             XCTAssertTrue(word.waitForExistence(timeout: 5), "first word (\(what))")
-            // The script starts at the fixed 8pt gap in portrait. In landscape
-            // both sides also clear the vertical utility-chip column (60pt),
-            // so the first word starts 68pt in and stays clear of the chip.
-            let scriptInset: CGFloat = orientation.isLandscape ? 68 : 8
+            // The script starts at the fixed 8pt gap in both orientations:
+            // text position 0 centres the column on the script space, whose
+            // edges are the picture's, and there is no vertical chip column
+            // to clear in landscape any more.
+            let scriptInset: CGFloat = 8
             XCTAssertEqual(word.frame.minX - picture.minX, scriptInset, accuracy: 1.5,
                            "the script starts the same inset from the picture's left edge (\(what)): "
                            + "word \(word.frame), picture \(picture)")
@@ -267,9 +271,9 @@ final class PrompterSmokeTests: XCTestCase {
             }
 
             // The utility chip: camera / settings / exit. Hittable, inside the
-            // picture, and placed per orientation — a bottom-trailing row in
-            // portrait, a vertical stack on the picture edge opposite the take
-            // buttons in landscape. The script must stay clear of it.
+            // picture, and horizontal in every orientation — bottom-trailing
+            // above the strip in portrait; at the picture's top corner on the
+            // strip side in landscape.
             let utility = ["camera", "prompterSettings", "exit"].map { app.buttons[$0] }
             for button in utility {
                 XCTAssertTrue(button.isHittable, "\(button.identifier) must be tappable (\(what))")
@@ -278,30 +282,32 @@ final class PrompterSmokeTests: XCTestCase {
                 XCTAssertFalse(word.frame.intersects(button.frame),
                                "the script must stay clear of \(button.identifier) (\(what))")
             }
+            for pair in [(utility[0], utility[1]), (utility[1], utility[2])] {
+                XCTAssertEqual(pair.0.frame.midY, pair.1.frame.midY, accuracy: 8,
+                               "utility buttons must share a row (\(what))")
+                XCTAssertGreaterThan(abs(pair.0.frame.midX - pair.1.frame.midX), 30,
+                                     "utility buttons must be separated horizontally (\(what))")
+            }
 
+            let takeOnLeading = app.buttons["listen"].frame.midX < picture.midX
+            let chipOnLeading = utility[0].frame.midX < picture.midX
             if orientation.isLandscape {
-                let listen = app.buttons["listen"]
-                let takeOnLeading = listen.frame.midX < picture.midX
-                let chipOnLeading = utility[0].frame.midX < picture.midX
-                XCTAssertNotEqual(takeOnLeading, chipOnLeading,
-                                  "the utility chip must sit opposite the take buttons (\(what))")
-                for pair in [(utility[0], utility[1]), (utility[1], utility[2])] {
-                    XCTAssertEqual(pair.0.frame.midX, pair.1.frame.midX, accuracy: 8,
-                                   "utility buttons must stack vertically (\(what))")
-                    XCTAssertGreaterThan(abs(pair.0.frame.midY - pair.1.frame.midY), 30,
-                                         "utility buttons must be separated vertically (\(what))")
+                // Both chips moved to the picture's top row on the side away
+                // from the camera — the take-button strip's side.
+                XCTAssertEqual(takeOnLeading, chipOnLeading,
+                               "the utility chip must sit on the strip side (\(what))")
+                for button in utility {
+                    XCTAssertLessThan(button.frame.midY, picture.midY,
+                                      "utility chip must be in the top row (\(what))")
                 }
                 if chipOnLeading {
-                    XCTAssertGreaterThan(word.frame.minX, utility[0].frame.maxX,
-                                         "the script must start past the vertical chip (\(what))")
+                    XCTAssertLessThan(utility[2].frame.maxX, picture.midX,
+                                      "utility chip must stay on the leading half (\(what))")
+                } else {
+                    XCTAssertGreaterThan(utility[0].frame.minX, picture.midX,
+                                         "utility chip must stay on the trailing half (\(what))")
                 }
             } else {
-                for pair in [(utility[0], utility[1]), (utility[1], utility[2])] {
-                    XCTAssertEqual(pair.0.frame.midY, pair.1.frame.midY, accuracy: 8,
-                                   "utility buttons must share a row in portrait (\(what))")
-                    XCTAssertGreaterThan(abs(pair.0.frame.midX - pair.1.frame.midX), 30,
-                                         "utility buttons must be separated horizontally (\(what))")
-                }
                 XCTAssertGreaterThan(utility[0].frame.midY, picture.midY,
                                      "the utility chip must sit in the bottom half (\(what))")
                 XCTAssertGreaterThan(utility[2].frame.maxX, picture.maxX - 24,
@@ -310,7 +316,8 @@ final class PrompterSmokeTests: XCTestCase {
 
             // The status chip carries the timer, and the owner asked for it to
             // come down when the phone is upright: portrait puts it in the
-            // bottom row beside the utility chip, landscape keeps the top-left.
+            // bottom row beside the utility chip; landscape shares the top row
+            // with the utility chip on the strip side, never crossing centre.
             let statusLine = app.staticTexts["statusLine"]
             XCTAssertTrue(statusLine.waitForExistence(timeout: 5),
                           "the status line must be on screen (\(what))")
@@ -320,6 +327,19 @@ final class PrompterSmokeTests: XCTestCase {
                 XCTAssertLessThan(statusLine.frame.midY, picture.midY,
                                   "the status chip must stay in the upper part of the picture in landscape (\(what)): "
                                   + "line \(statusLine.frame), picture \(picture)")
+                XCTAssertEqual(statusLine.frame.midX < picture.midX, chipOnLeading,
+                               "the status chip must share the strip side (\(what))")
+                if chipOnLeading {
+                    XCTAssertLessThan(statusLine.frame.maxX, picture.midX + 1,
+                                      "the status chip must not cross the centre tick (\(what))")
+                    XCTAssertGreaterThan(statusLine.frame.minX, utility[2].frame.maxX - 1,
+                                         "the status line must sit beside the utility chip (\(what))")
+                } else {
+                    XCTAssertGreaterThan(statusLine.frame.minX, picture.midX - 1,
+                                         "the status chip must not cross the centre tick (\(what))")
+                    XCTAssertLessThan(statusLine.frame.maxX, utility[0].frame.minX + 1,
+                                      "the status line must sit beside the utility chip (\(what))")
+                }
             } else {
                 XCTAssertGreaterThan(statusLine.frame.midY, picture.midY,
                                      "the status chip must sit in the lower half of the picture in portrait (\(what)): "
@@ -470,61 +490,113 @@ final class PrompterSmokeTests: XCTestCase {
     /// range did nothing at all. Unit tests passed the whole time, because
     /// they asserted the rule I intended rather than the effect you see.
     ///
-    /// The margin is set **in portrait**, then checked in both. It used to be
-    /// set in each orientation in turn, which meant scrolling the settings to
-    /// reach the slider in landscape — where they are a panel down one side,
-    /// and where synthetic swipes do not drive that overlay reliably in the
-    /// simulator. On hardware that panel scrolls perfectly well: the test was
-    /// failing on a limitation of the harness rather than of the app, and it
-    /// cost four rounds of chasing a defect that did not exist. Setting the
-    /// value once and observing it twice asserts the same property and
-    /// depends on neither.
+    /// Changing the side margin must visibly change the script column — in
+    /// BOTH orientations — and the Text position slider must move that column
+    /// from one side to the other without changing its width.
+    ///
+    /// Portrait and landscape no longer share a margin (or a position), so
+    /// setting the slider in portrait cannot move the landscape script: the
+    /// values are set by launch argument instead (`-uiTestingSideMargin` and
+    /// `-uiTestingTextPosition`, honoured under `-uiTestingNoCamera`), which
+    /// drives both orientations at once and avoids scrolling a Form to reach
+    /// a slider — unreliable in the simulated side panel. The effect is
+    /// measured on the reading line's accessibility frame, which spans
+    /// exactly the script column (its leading and trailing insets).
     func testSideMarginMovesTheScriptInBothOrientations() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-uiTestingNoCamera"]
-        app.launch()
-        app.buttons["startPrompting"].tap()
-        XCTAssertTrue(app.buttons["listen"].waitForExistence(timeout: 5))
-
-        let word = app.staticTexts.matching(identifier: "Being").firstMatch
-
-        /// Where the script's first word starts, in the given orientation.
-        func wordLeadingEdge(in orientation: UIDeviceOrientation) -> CGFloat {
-            XCUIDevice.shared.orientation = orientation
+        func launch(sideMargin: Int, textPosition: Int) -> XCUIApplication {
+            let app = XCUIApplication()
+            app.launchArguments = ["-uiTestingNoCamera",
+                                   "-uiTestingSideMargin", "\(sideMargin)",
+                                   "-uiTestingTextPosition", "\(textPosition)"]
+            XCUIDevice.shared.orientation = .portrait
+            app.launch()
+            app.buttons["startPrompting"].tap()
             XCTAssertTrue(app.buttons["listen"].waitForExistence(timeout: 5))
-            XCTAssertTrue(word.waitForExistence(timeout: 5))
-            return word.frame.minX
+            return app
         }
 
-        let narrowPortrait = wordLeadingEdge(in: .portrait)
-        let narrowLandscape = wordLeadingEdge(in: .landscapeLeft)
+        /// The column's frame in the given orientation. The reading line is
+        /// padded by the same leading/trailing insets as the script and spans
+        /// the space between them, so its frame is the column.
+        func column(of app: XCUIApplication, in orientation: UIDeviceOrientation, _ what: String) -> CGRect {
+            XCUIDevice.shared.orientation = orientation
+            XCTAssertTrue(app.buttons["listen"].waitForExistence(timeout: 5), "listen (\(what))")
+            let picture = app.otherElements["pictureFrame"]
+            XCTAssertTrue(picture.waitForExistence(timeout: 5), "picture (\(what))")
+            let deadline = Date().addingTimeInterval(6)
+            while (picture.frame.width > picture.frame.height) != orientation.isLandscape, Date() < deadline {
+                Thread.sleep(forTimeInterval: 0.2)
+            }
+            Thread.sleep(forTimeInterval: 0.5)  // the rotation animation
+            let line = app.otherElements["readingLine"]
+            XCTAssertTrue(line.waitForExistence(timeout: 5), "reading line (\(what))")
+            XCTAssertGreaterThan(line.frame.width, 0, "column width (\(what))")
+            return line.frame
+        }
 
-        // Back to portrait to change the setting: the sheet there is a plain
-        // presentation, which XCTest drives reliably.
         XCUIDevice.shared.orientation = .portrait
-        XCTAssertTrue(app.buttons["listen"].waitForExistence(timeout: 5))
-        app.buttons["prompterSettings"].tap()
-        let slider = revealSlider(named: "Side margins", in: app)
-        XCTAssertTrue(slider.exists && slider.isHittable, "margin slider must be reachable")
-        // Deliberately a SMALL increase. A first version of this test used
-        // 0.9, which passed even against the broken rule: at that end the
-        // margin exceeds the ~47pt landscape inset and does move the text.
-        // The defect lived in the bottom of the range.
-        slider.adjust(toNormalizedSliderPosition: 0.25)
-        app.buttons["done"].tap()
+        defer { XCUIDevice.shared.orientation = .portrait }
 
-        let widePortrait = wordLeadingEdge(in: .portrait)
-        let wideLandscape = wordLeadingEdge(in: .landscapeLeft)
-        XCUIDevice.shared.orientation = .portrait
+        // Margin: position 0 keeps the column centred on the picture, so both
+        // its edges come in as the margin grows.
+        let narrow = launch(sideMargin: 0, textPosition: 0)
+        let narrowPortrait = column(of: narrow, in: .portrait, "margin 0 portrait")
+        let narrowLandscape = column(of: narrow, in: .landscapeLeft, "margin 0 landscape")
+        narrow.terminate()
 
-        XCTAssertGreaterThan(
-            widePortrait, narrowPortrait + 4,
-            "portrait: the script must move in from \(narrowPortrait) when the margin grows"
+        let wide = launch(sideMargin: 64, textPosition: 0)
+        let widePortrait = column(of: wide, in: .portrait, "margin 64 portrait")
+        let wideLandscape = column(of: wide, in: .landscapeLeft, "margin 64 landscape")
+        wide.terminate()
+
+        XCTAssertLessThan(
+            widePortrait.width, narrowPortrait.width - 4,
+            "portrait: a larger margin must narrow the column (margin 0: \(narrowPortrait.width), margin 64: \(widePortrait.width))"
+        )
+        XCTAssertLessThan(
+            wideLandscape.width, narrowLandscape.width - 4,
+            "landscape: a larger margin must narrow the column too (margin 0: \(narrowLandscape.width), margin 64: \(wideLandscape.width))"
         )
         XCTAssertGreaterThan(
-            wideLandscape, narrowLandscape + 4,
-            "landscape: the script must move in from \(narrowLandscape) too — this is the case "
-            + "the old floor-over-safe-area rule got wrong"
+            widePortrait.minX, narrowPortrait.minX + 4,
+            "portrait: the centred column's leading edge moves in"
+        )
+        XCTAssertLessThan(
+            widePortrait.maxX, narrowPortrait.maxX - 4,
+            "portrait: the centred column's far edge moves in"
+        )
+
+        // Text position: margin 64 leaves spare room to move into. Position
+        // -1 and +1 put the column at opposite ends, with its width unchanged.
+        // In portrait the stored position is physical; in phone landscape it
+        // is camera-relative, so the direction it moves relative to the screen
+        // depends on which side the strip is on — what matters is that it moves.
+        let left = launch(sideMargin: 64, textPosition: -1)
+        let leftPortrait = column(of: left, in: .portrait, "position -1 portrait")
+        let leftLandscape = column(of: left, in: .landscapeLeft, "position -1 landscape")
+        left.terminate()
+
+        let right = launch(sideMargin: 64, textPosition: 1)
+        let rightPortrait = column(of: right, in: .portrait, "position 1 portrait")
+        let rightLandscape = column(of: right, in: .landscapeLeft, "position 1 landscape")
+        right.terminate()
+
+        XCTAssertEqual(
+            rightPortrait.width, leftPortrait.width, accuracy: 3,
+            "moving the text must not resize the column (portrait)"
+        )
+        XCTAssertEqual(
+            rightLandscape.width, leftLandscape.width, accuracy: 3,
+            "moving the text must not resize the column (landscape)"
+        )
+        XCTAssertGreaterThan(
+            rightPortrait.midX, leftPortrait.midX + 4,
+            "portrait: text position must move the column (left \(leftPortrait.midX), right \(rightPortrait.midX))"
+        )
+        XCTAssertGreaterThan(
+            abs(rightLandscape.midX - leftLandscape.midX), 4,
+            "landscape: text position must move the column too "
+            + "(position -1: \(leftLandscape.midX), position 1: \(rightLandscape.midX))"
         )
     }
 
@@ -593,7 +665,7 @@ final class PrompterSmokeTests: XCTestCase {
         XCTAssertEqual(start.label, "Iniciar prompter →")
 
         app.buttons["help"].tap()
-        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5), "help sheet Done button")
         XCTAssertFalse(app.staticTexts["How On Cue works"].exists, "help sheet title is still English")
         app.buttons["done"].tap()
 

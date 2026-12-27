@@ -9,14 +9,26 @@ import SwiftUI
 struct PrompterControlsSheet: View {
     @ObservedObject var camera: CameraController
     @ObservedObject var state: TeleprompterState
+    /// Which orientation's values the reading line, margins and text position
+    /// bind to. Chosen from live geometry by the prompter, never the latched
+    /// `isLandscapeLayout`.
+    var isLandscape: Bool = false
+    /// Phones store the landscape text position camera-relative; iPad and Mac
+    /// store it physically.
+    var isPhone: Bool = true
+    /// In phone landscape, which edge the take-button strip (and therefore
+    /// the camera's opposite side) is on.
+    var stripOnLeading: Bool = false
     #if DEBUG
     @AppStorage(SpeechTracker.classicEngineKey) private var classicSpeechEngine = false
     #endif
-    /// Set when this is shown as the landscape side panel rather than as a
-    /// sheet. `@Environment(\.dismiss)` does nothing in an overlay, so
-    /// without this the panel has a Done button that cannot close it.
+    /// Set when this is shown as the side panel rather than as a sheet.
+    /// `@Environment(\.dismiss)` does nothing in an overlay, so without this
+    /// the panel would have a Done button that cannot close it.
     var onClose: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
+
+    private var isPanel: Bool { onClose != nil }
 
     private var hasAdjustableCapture: Bool {
         camera.capabilities.supportsHDR
@@ -26,21 +38,73 @@ struct PrompterControlsSheet: View {
 
     /// Fraction of the screen the sheet is allowed. Deliberately under half:
     /// the reading line sits high on the screen by design, so what stays
-    /// uncovered is the part being read.
+    /// uncovered is the part being read. The sheet is phone portrait only
+    /// now; iPad, Mac and phone landscape use the see-through side panel.
     static let sheetHeight: CGFloat = 0.45
 
-    /// Landscape is a different problem. 45% of a landscape iPhone is about
-    /// 175pt — roughly one row — and iOS does not offer a partial detent in
-    /// compact height anyway. The script there is behind the sheet rather
-    /// than above it, so there is nothing to preserve by cramping it.
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// The translucent row background over the dark see-through backdrop.
+    /// No material and no blur: the script has to stay readable through it.
+    private static let rowBackground = Color.white.opacity(0.08)
 
-    private var detents: Set<PresentationDetent> {
-        verticalSizeClass == .compact ? [.large] : [.fraction(Self.sheetHeight)]
+    // MARK: - Orientation bindings
+
+    private var sideMargin: Binding<CGFloat> {
+        Binding(
+            get: { isLandscape ? state.landscapeSideMargin : state.sideMargin },
+            set: { value in
+                if isLandscape { state.landscapeSideMargin = value } else { state.sideMargin = value }
+            })
+    }
+
+    private var cueLineFraction: Binding<Double> {
+        Binding(
+            get: { isLandscape ? state.landscapeCueLineFraction : state.cueLineFraction },
+            set: { value in
+                if isLandscape { state.landscapeCueLineFraction = value } else { state.cueLineFraction = value }
+            })
+    }
+
+    /// The text position the reader sees, physically: -1 is the left edge, +1
+    /// the right. On a phone in landscape the stored value is camera-relative,
+    /// so the binding converts through the Step A helper using the strip side.
+    private var textPosition: Binding<CGFloat> {
+        Binding(
+            get: {
+                if isLandscape {
+                    return isPhone
+                        ? LandscapeTextPosition.physical(stored: state.landscapeTextPosition,
+                                                         stripOnLeading: stripOnLeading)
+                        : state.landscapeTextPosition
+                }
+                return state.textPosition
+            },
+            set: { value in
+                if isLandscape {
+                    state.landscapeTextPosition = isPhone
+                        ? LandscapeTextPosition.stored(physical: value, stripOnLeading: stripOnLeading)
+                        : value
+                } else {
+                    state.textPosition = value
+                }
+            })
+    }
+
+    /// The text position slider's value as the reader sees it — physical,
+    /// not the camera-relative value stored on a phone in landscape.
+    private func textPositionLabel(_ position: CGFloat) -> String {
+        let percent = Int((abs(position) * 100).rounded())
+        if percent == 0 {
+            return String(localized: "Centred", comment: "Text position slider value at the centre")
+        }
+        if position < 0 {
+            return String(localized: "Left \(percent)%", comment: "Text position slider value, left of centre")
+        }
+        return String(localized: "Right \(percent)%", comment: "Text position slider value, right of centre")
     }
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            header
             Form {
                 readingSection
                 timingSection
@@ -58,29 +122,43 @@ struct PrompterControlsSheet: View {
             // nothing — which is how the margin-slider test failed twice.
             .accessibilityIdentifier("prompterSettingsForm")
             .tint(PrompterView.accent)
-            .navigationTitle("Prompter")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        if let onClose { onClose() } else { dismiss() }
-                    }
-                    .accessibilityIdentifier("done")
-                }
-            }
+            // See-through: no Form background, no material, no blur. The
+            // dark backdrop is the panel's own background below, or the
+            // sheet's presentation background on iOS 16.4+.
+            .scrollContentBackground(.hidden)
         }
-        // One detent, not two. These are the settings whose effect you can
-        // only judge by looking at the script, so the script has to stay on
-        // screen while you change them — and with a `.large` detent in the
-        // set, a drag anywhere in the Form expanded the sheet to full screen
-        // and covered the very thing being adjusted. A single detent has
-        // nothing to expand to, so that same drag scrolls the Form instead.
-        .presentationDetents(detents)
-        .presentationDragIndicator(.visible)
-        // Leaves the prompter behind undimmed and still interactive, so the
-        // script reads normally rather than through the sheet's scrim.
-        .modifier(UncoveredPrompter())
+        // Panel mode draws its own dark backdrop; sheet mode gets the same
+        // backdrop from `presentationBackground` on iOS 16.4+ and otherwise
+        // stays the system's opaque sheet (the accepted limit on 16.0–16.3).
+        .background {
+            if isPanel { Color.black.opacity(0.45) }
+        }
+        .modifier(PrompterSheetStyle(isPanel: isPanel))
         .preferredColorScheme(.dark)
+    }
+
+    /// Title and Done in BOTH modes. NavigationStack was removed: its bar is
+    /// opaque in an overlay panel, and the header has to sit on the see-through
+    /// backdrop instead.
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Prompter")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            Button("Done") {
+                if let onClose { onClose() } else { dismiss() }
+            }
+            .fontWeight(.semibold)
+            .accessibilityIdentifier("done")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, isPanel ? 14 : 18)
+        .padding(.bottom, 10)
+        .background(Color.white.opacity(0.06))
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(.white.opacity(0.08)).frame(height: 0.5)
+        }
     }
 
     // MARK: - Reading
@@ -90,9 +168,9 @@ struct PrompterControlsSheet: View {
             labelledSlider(
                 "Reading line",
                 id: "Reading line",
-                value: $state.cueLineFraction,
+                value: cueLineFraction,
                 range: 0...1,
-                display: "\(Int(state.cueLineFraction * 100))%",
+                display: "\(Int(cueLineFraction.wrappedValue * 100))%",
                 icons: ("arrow.up.to.line", "arrow.down.to.line")
             )
             labelledSlider(
@@ -115,14 +193,36 @@ struct PrompterControlsSheet: View {
             labelledSlider(
                 "Side margins",
                 id: "Side margins",
-                value: $state.sideMargin,
+                value: sideMargin,
                 range: ScriptMargins.range,
                 step: 4,
-                display: state.sideMargin == 0
+                display: sideMargin.wrappedValue == 0
                     ? String(localized: "None", comment: "Side margins slider value at zero")
-                    : "\(ScriptMargins.percent(state.sideMargin))%",
+                    : "\(ScriptMargins.percent(sideMargin.wrappedValue))%",
                 icons: ("arrow.right.and.line.vertical.and.arrow.left", "arrow.left.and.line.vertical.and.arrow.right")
             )
+            // Right after Side margins: it moves the same column, and it is
+            // disabled at margin 0 because the column has no spare room to
+            // move into (amendment 2). The row carries its own hint so the
+            // disabled state explains itself.
+            VStack(alignment: .leading, spacing: 4) {
+                labelledSlider(
+                    "Text position",
+                    id: "Text position",
+                    value: textPosition,
+                    range: -1...1,
+                    step: 0.05,
+                    display: textPositionLabel(textPosition.wrappedValue),
+                    icons: ("arrow.left", "arrow.right")
+                )
+                .disabled(sideMargin.wrappedValue == 0)
+                if sideMargin.wrappedValue == 0 {
+                    Text("Widen the side margins to make room to move the text.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Picker("Text alignment", selection: $state.textAlignment) {
                 ForEach(ScriptAlignment.allCases) { option in
                     Image(systemName: option.symbolName).tag(option)
@@ -137,6 +237,7 @@ struct PrompterControlsSheet: View {
             // already watching happen is just something else to read.
             Text("Reading")
         }
+        .listRowBackground(Self.rowBackground)
     }
 
     // MARK: - Timing
@@ -165,6 +266,7 @@ struct PrompterControlsSheet: View {
         } footer: {
             Text("Your target pace drives the estimate until you've read enough of a take for On Cue to measure your real one.")
         }
+        .listRowBackground(Self.rowBackground)
     }
 
     // MARK: - Voice control
@@ -175,6 +277,7 @@ struct PrompterControlsSheet: View {
                 get: { state.recognitionLocale },
                 set: { state.recognitionLocale = $0 }
             ))
+            .pickerStyle(.menu)
             Toggle("Voice commands", isOn: $state.voiceCommandsEnabled)
             #if DEBUG
             // A/B for #25: the next take uses the engine picked here.
@@ -196,6 +299,7 @@ struct PrompterControlsSheet: View {
             // wrong one.
             Text("On Cue follows your script in the language set here; a new take uses it. Say \"scroll up\" to step back a line, or \"scroll down\" to step forward — repeat to go further. Command words are not read as script. If your script itself says one of these phrases at that point, it is read rather than obeyed; turn this off if it still gets in the way. Spoken commands are recognised in English only, whatever language the script is in.")
         }
+        .listRowBackground(Self.rowBackground)
     }
 
     // MARK: - Legibility
@@ -223,6 +327,7 @@ struct PrompterControlsSheet: View {
         } footer: {
             Text("Raise Dim to darken the picture behind the words. Lower Text to see more of yourself through them.")
         }
+        .listRowBackground(Self.rowBackground)
     }
 
     // MARK: - Camera
@@ -265,6 +370,7 @@ struct PrompterControlsSheet: View {
                      }.joined(separator: ", ") + ".")
             }
             .disabled(camera.isRecording)
+            .listRowBackground(Self.rowBackground)
         }
     }
 
@@ -289,6 +395,7 @@ struct PrompterControlsSheet: View {
                 ))
             }
         }
+        .listRowBackground(Self.rowBackground)
     }
 
     // MARK: - Shared row
@@ -345,6 +452,45 @@ private struct UncoveredPrompter: ViewModifier {
             content.presentationBackgroundInteraction(
                 .enabled(upThrough: .fraction(PrompterControlsSheet.sheetHeight))
             )
+        } else {
+            content
+        }
+    }
+}
+
+/// Sheet presentation for phone portrait only. The side panel is an overlay
+/// with its own Done button, so it needs none of this.
+private struct PrompterSheetStyle: ViewModifier {
+    let isPanel: Bool
+
+    func body(content: Content) -> some View {
+        if isPanel {
+            content
+        } else {
+            content
+                // One detent, not two. These are the settings whose effect you can
+                // only judge by looking at the script, so the script has to stay on
+                // screen while you change them — and with a `.large` detent in the
+                // set, a drag anywhere in the Form expanded the sheet to full screen
+                // and covered the very thing being adjusted. A single detent has
+                // nothing to expand to, so that same drag scrolls the Form instead.
+                .presentationDetents([.fraction(PrompterControlsSheet.sheetHeight)])
+                .presentationDragIndicator(.visible)
+                // Leaves the prompter behind undimmed and still interactive, so the
+                // script reads normally rather than through the sheet's scrim.
+                .modifier(UncoveredPrompter())
+                .modifier(SeeThroughSheetBackground())
+        }
+    }
+}
+
+/// The dark see-through sheet backdrop on iOS 16.4+; below that the sheet
+/// keeps the system's opaque background (the accepted limit on 16.0–16.3).
+/// No material and no blur: the script must remain legible through it.
+private struct SeeThroughSheetBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) {
+            content.presentationBackground(Color.black.opacity(0.45))
         } else {
             content
         }
