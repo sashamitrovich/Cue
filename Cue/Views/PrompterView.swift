@@ -200,7 +200,8 @@ struct PrompterView: View {
             today = picture.maxX - keep - insets.leading
         }
         let cap = frame.isLandscape ? 380 : min(380, 0.6 * frame.fullSize.width)
-        return min(cap, max(0, today))
+        // Never narrower than a usable slider row, even in Slide Over.
+        return max(min(cap, max(0, today)), min(280, frame.fullSize.width))
     }
 
     /// How tall the side panel is. On iPad and Mac in portrait it has to stop
@@ -231,7 +232,9 @@ struct PrompterView: View {
     /// (`railOnLeading ? .trailing : .leading`, which is leading in portrait
     /// because there is no rail there).
     private func panelOnLeading(frame: PrompterFrame) -> Bool {
-        usesPictureFrame ? railOnLeading : !railOnLeading
+        // A phone with no strip (16:9, such as the SE) floats the take
+        // buttons on the thumb edge, so its panel goes to the other side.
+        usesPictureFrame && !frame.isFallback ? railOnLeading : !railOnLeading
     }
 
     /// How far the panel is inset from the screen edge on its outer side. On
@@ -612,6 +615,39 @@ struct PrompterView: View {
                     countdownOverlay(remaining, frame: frame)
                 }
             }
+            // The side panel is attached INSIDE `.ignoresSafeArea()`, so it is
+            // placed in the same full-screen coordinates as its paddings.
+            // Attached after it, the overlay started at the safe-area origin
+            // while keeping the full screen's size: pushed inwards on one side
+            // and onto the take buttons on the other.
+            .overlay(alignment: settingsOnLeading ? .topLeading : .topTrailing) {
+                if showsSettingsPanel {
+                    PrompterControlsSheet(
+                        camera: camera, state: state,
+                        isLandscape: frame.isLandscape,
+                        isPhone: usesPictureFrame,
+                        stripOnLeading: frame.stripOnLeading
+                    ) {
+                        showSettings = false
+                    }
+                    // Both dimensions, explicitly, so the panel is sized by
+                    // live geometry rather than by whatever the Form inside it
+                    // would otherwise negotiate with an overlay.
+                    .frame(
+                        width: settingsPanelWidth(frame: frame, insets: insets),
+                        height: settingsPanelHeight(frame: frame, insets: insets),
+                        alignment: .top)
+                    // Padded clear of the strip on a phone (amendment 6) and of
+                    // the safe area on iPad/Mac, so nothing on the panel's outer
+                    // edge is clipped and the take strip stays usable. The
+                    // panel is see-through itself; no material behind it.
+                    .padding(
+                        settingsOnLeading ? .leading : .trailing,
+                        panelOuterPadding(frame: frame, insets: insets, onLeading: settingsOnLeading))
+                    .padding(.top, panelTopPadding(frame: frame, insets: insets))
+                    .transition(.move(edge: settingsOnLeading ? .leading : .trailing))
+                }
+            }
             // The whole prompter bleeds to the edges — a camera app shows the
             // feed under the Dynamic Island and home indicator, and chrome is
             // padded by the insets instead.
@@ -933,34 +969,6 @@ struct PrompterView: View {
                     isLandscape: false,
                     isPhone: usesPictureFrame,
                     stripOnLeading: frame.stripOnLeading)
-            }
-            .overlay(alignment: settingsOnLeading ? .topLeading : .topTrailing) {
-                if showsSettingsPanel {
-                    PrompterControlsSheet(
-                        camera: camera, state: state,
-                        isLandscape: frame.isLandscape,
-                        isPhone: usesPictureFrame,
-                        stripOnLeading: frame.stripOnLeading
-                    ) {
-                        showSettings = false
-                    }
-                    // Both dimensions, explicitly, so the panel is sized by
-                    // live geometry rather than by whatever the Form inside it
-                    // would otherwise negotiate with an overlay.
-                    .frame(
-                        width: settingsPanelWidth(frame: frame, insets: insets),
-                        height: settingsPanelHeight(frame: frame, insets: insets),
-                        alignment: .top)
-                    // Padded clear of the strip on a phone (amendment 6) and of
-                    // the safe area on iPad/Mac, so nothing on the panel's outer
-                    // edge is clipped and the take strip stays usable. The
-                    // panel is see-through itself; no material behind it.
-                    .padding(
-                        settingsOnLeading ? .leading : .trailing,
-                        panelOuterPadding(frame: frame, insets: insets, onLeading: settingsOnLeading))
-                    .padding(.top, panelTopPadding(frame: frame, insets: insets))
-                    .transition(.move(edge: settingsOnLeading ? .leading : .trailing))
-                }
             }
             .animation(.easeInOut(duration: 0.25), value: showSettings)
         }

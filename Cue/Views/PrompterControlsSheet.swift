@@ -46,6 +46,11 @@ struct PrompterControlsSheet: View {
     /// No material and no blur: the script has to stay readable through it.
     private static let rowBackground = Color.white.opacity(0.08)
 
+    /// Behind the panel and the sheet. Dark enough that labels and sliders
+    /// read over white script, clear enough that the script still shows. At
+    /// 0.45 the two ran into each other on iPad.
+    static let backdrop = Color.black.opacity(0.82)
+
     // MARK: - Orientation bindings
 
     private var sideMargin: Binding<CGFloat> {
@@ -131,9 +136,10 @@ struct PrompterControlsSheet: View {
         // backdrop from `presentationBackground` on iOS 16.4+ and otherwise
         // stays the system's opaque sheet (the accepted limit on 16.0–16.3).
         .background {
-            if isPanel { Color.black.opacity(0.45) }
+            if isPanel { Self.backdrop }
         }
         .modifier(PrompterSheetStyle(isPanel: isPanel))
+        .tint(PrompterView.accent)
         .preferredColorScheme(.dark)
     }
 
@@ -159,6 +165,11 @@ struct PrompterControlsSheet: View {
         .overlay(alignment: .bottom) {
             Rectangle().fill(.white.opacity(0.08)).frame(height: 0.5)
         }
+        // In the side panel a drag on the header must not reach the prompter
+        // behind and scroll the script. In the sheet it stays free, so the
+        // sheet can still be dragged down.
+        .contentShape(Rectangle())
+        .gesture(DragGesture(), including: isPanel ? .all : .subviews)
     }
 
     // MARK: - Reading
@@ -486,11 +497,12 @@ private struct PrompterSheetStyle: ViewModifier {
 
 /// The dark see-through sheet backdrop on iOS 16.4+; below that the sheet
 /// keeps the system's opaque background (the accepted limit on 16.0–16.3).
-/// No material and no blur: the script must remain legible through it.
+/// The system's sheet glass on iOS 26+ still blurs what is behind it; the
+/// script above the sheet stays sharp.
 private struct SeeThroughSheetBackground: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 16.4, *) {
-            content.presentationBackground(Color.black.opacity(0.45))
+            content.presentationBackground(PrompterControlsSheet.backdrop)
         } else {
             content
         }
