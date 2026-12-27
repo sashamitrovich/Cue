@@ -98,4 +98,139 @@ final class ScriptMarginsTests: XCTestCase {
     func testTheRailAndSafeAreaAreNotScaled() {
         XCTAssertEqual(ScriptMargins.inset(safeArea: 47, margin: 0, rail: 56, width: 1400), 47 + 56)
     }
+
+    // MARK: - shifted
+
+    func testShiftedAtZeroIsTheIdentity() {
+        let sides: [(CGFloat, CGFloat)] = [(0, 0), (47, 47), (47, 0), (21, 59)]
+        let widths: [CGFloat] = [393, 852, 1400]
+        for width in widths {
+            for margin in stride(from: CGFloat(0), through: ScriptMargins.range.upperBound, by: 20) {
+                for (safeLeading, safeTrailing) in sides {
+                    if width < 568, safeLeading != 0 || safeTrailing != 0 { continue }
+                    let leading = ScriptMargins.inset(safeArea: safeLeading, margin: margin,
+                                                     width: width, fontSize: 32)
+                    let trailing = ScriptMargins.inset(safeArea: safeTrailing, margin: margin,
+                                                      width: width, fontSize: 32)
+                    let moved = ScriptMargins.shifted(
+                        leading: leading, trailing: trailing,
+                        minLeading: max(safeLeading, ScriptMargins.minimumGap),
+                        minTrailing: max(safeTrailing, ScriptMargins.minimumGap),
+                        position: 0)
+                    XCTAssertEqual(moved.leading, leading, accuracy: 0.0001)
+                    XCTAssertEqual(moved.trailing, trailing, accuracy: 0.0001)
+                }
+            }
+        }
+    }
+
+    func testShiftedKeepsTheMinimumsAndColumnWidthAtEveryPosition() {
+        let widths: [CGFloat] = [320, 393, 568, 852, 1024, 1400, 2000]
+        let margins = stride(from: CGFloat(0), through: ScriptMargins.range.upperBound, by: 8)
+        let positions = stride(from: CGFloat(-1), through: 1, by: 0.125)
+        let sides: [(leading: CGFloat, trailing: CGFloat)] = [
+            (0, 0), (47, 47), (47, 0), (0, 47), (62, 21),
+        ]
+        for width in widths {
+            for margin in margins {
+                for (safeLeading, safeTrailing) in sides {
+                    if width < 568, safeLeading != 0 || safeTrailing != 0 { continue }
+                    let leading = ScriptMargins.inset(safeArea: safeLeading, margin: margin,
+                                                     width: width, fontSize: 32)
+                    let trailing = ScriptMargins.inset(safeArea: safeTrailing, margin: margin,
+                                                      width: width, fontSize: 32)
+                    let minLeading = max(safeLeading, ScriptMargins.minimumGap)
+                    let minTrailing = max(safeTrailing, ScriptMargins.minimumGap)
+                    XCTAssertGreaterThanOrEqual(leading, minLeading, "input is meant to clear the minimum")
+                    XCTAssertGreaterThanOrEqual(trailing, minTrailing, "input is meant to clear the minimum")
+                    var previous: (leading: CGFloat, trailing: CGFloat)?
+                    for position in positions {
+                        let moved = ScriptMargins.shifted(
+                            leading: leading, trailing: trailing,
+                            minLeading: minLeading, minTrailing: minTrailing,
+                            position: position)
+                        let context = "width \(width), margin \(margin), sides \(safeLeading)/\(safeTrailing), position \(position)"
+                        XCTAssertGreaterThanOrEqual(moved.leading, minLeading - 1e-9, context)
+                        XCTAssertGreaterThanOrEqual(moved.trailing, minTrailing - 1e-9, context)
+                        XCTAssertEqual(moved.leading + moved.trailing, leading + trailing,
+                                       accuracy: 1e-9, "column width changed at \(context)")
+                        if let previous = previous {
+                            XCTAssertGreaterThanOrEqual(moved.leading + 1e-9, previous.leading,
+                                                        "leading must not move back left at \(context)")
+                            XCTAssertLessThanOrEqual(moved.trailing, previous.trailing + 1e-9,
+                                                     "trailing must not move back right at \(context)")
+                        }
+                        previous = moved
+                    }
+                }
+            }
+        }
+    }
+
+    func testShiftedSpendsOnlyTheSpareRoomOnTheSideItMovesToward() {
+        let left = ScriptMargins.shifted(leading: 100, trailing: 80,
+                                         minLeading: 20, minTrailing: 20, position: -1)
+        XCTAssertEqual(left.leading, 20)
+        XCTAssertEqual(left.trailing, 160)
+        let right = ScriptMargins.shifted(leading: 100, trailing: 80,
+                                          minLeading: 20, minTrailing: 20, position: 1)
+        XCTAssertEqual(right.leading, 160)
+        XCTAssertEqual(right.trailing, 20)
+        let half = ScriptMargins.shifted(leading: 100, trailing: 80,
+                                         minLeading: 20, minTrailing: 20, position: 0.5)
+        XCTAssertEqual(half.leading, 130)
+        XCTAssertEqual(half.trailing, 50)
+    }
+
+    func testShiftedStaysPutWhenTheSideHasNoRoom() {
+        // Already at the leading minimum: moving left has no travel, while
+        // the room on the trailing side still lets it move right.
+        let left = ScriptMargins.shifted(leading: 20, trailing: 80,
+                                         minLeading: 20, minTrailing: 20, position: -1)
+        XCTAssertEqual(left.leading, 20)
+        XCTAssertEqual(left.trailing, 80)
+        let right = ScriptMargins.shifted(leading: 20, trailing: 80,
+                                          minLeading: 20, minTrailing: 20, position: 1)
+        XCTAssertEqual(right.leading, 80)
+        XCTAssertEqual(right.trailing, 20)
+    }
+
+    func testShiftedClampsThePositionToTheEnds() {
+        let right = ScriptMargins.shifted(leading: 100, trailing: 80,
+                                          minLeading: 20, minTrailing: 20, position: 1)
+        let beyondRight = ScriptMargins.shifted(leading: 100, trailing: 80,
+                                                minLeading: 20, minTrailing: 20, position: 4)
+        XCTAssertEqual(beyondRight.leading, right.leading)
+        XCTAssertEqual(beyondRight.trailing, right.trailing)
+        let left = ScriptMargins.shifted(leading: 100, trailing: 80,
+                                         minLeading: 20, minTrailing: 20, position: -1)
+        let beyondLeft = ScriptMargins.shifted(leading: 100, trailing: 80,
+                                               minLeading: 20, minTrailing: 20, position: -4)
+        XCTAssertEqual(beyondLeft.leading, left.leading)
+        XCTAssertEqual(beyondLeft.trailing, left.trailing)
+    }
+
+    // MARK: - LandscapeTextPosition
+
+    func testCameraRelativePositionFollowsTheStripSide() {
+        // Strip on the leading edge puts the camera on the right, so "toward
+        // the camera" (+1 stored) is the right edge physically.
+        XCTAssertEqual(LandscapeTextPosition.physical(stored: 1, stripOnLeading: true), 1)
+        XCTAssertEqual(LandscapeTextPosition.physical(stored: -0.5, stripOnLeading: true), -0.5)
+        // Strip trailing puts the camera on the left, so the sign flips.
+        XCTAssertEqual(LandscapeTextPosition.physical(stored: 1, stripOnLeading: false), -1)
+        XCTAssertEqual(LandscapeTextPosition.physical(stored: -0.5, stripOnLeading: false), 0.5)
+    }
+
+    func testCameraRelativeAndPhysicalRoundTripForBothStripSides() {
+        for stripOnLeading in [true, false] {
+            for stored in [CGFloat(-1), -0.4, 0, 0.4, 1] {
+                let physical = LandscapeTextPosition.physical(
+                    stored: stored, stripOnLeading: stripOnLeading)
+                XCTAssertEqual(LandscapeTextPosition.stored(
+                    physical: physical, stripOnLeading: stripOnLeading),
+                               stored, accuracy: 0.0001)
+            }
+        }
+    }
 }

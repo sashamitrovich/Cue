@@ -12,6 +12,8 @@ struct PrompterSettingsStore {
     enum Key: String, CaseIterable {
         case fontSize, mirror, textAlignment, cameraEnabled,
              textOpacity, cueLineFraction, sideMargin, cameraDimming,
+             landscapeCueLineFraction, landscapeSideMargin,
+             textPosition, landscapeTextPosition,
              targetWPM, countdownSeconds, showTiming, voiceCommandsEnabled,
              readTextFloor, recognitionLocale,
              cameraPosition
@@ -21,6 +23,13 @@ struct PrompterSettingsStore {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+    }
+
+    /// Whether `key` has ever been written. A setting that defaults
+    /// differently for an existing reader than for a fresh install needs to
+    /// tell "never set" from "saved as the default".
+    func contains(_ key: Key) -> Bool {
+        defaults.object(forKey: key.rawValue) != nil
     }
 
     func double(_ key: Key, default value: Double) -> Double {

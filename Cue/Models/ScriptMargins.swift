@@ -58,4 +58,39 @@ enum ScriptMargins {
     static func percent(_ margin: CGFloat) -> Int {
         Int((min(max(margin, 0), range.upperBound) / range.upperBound * 100).rounded())
     }
+
+    /// Moves the column toward one side by `position` (-1 = the left edge,
+    /// +1 = the right, clamped), keeping its width and both minimums.
+    ///
+    /// The travel comes out of the side the column is moving toward, so only
+    /// that side's spare room counts: a column already at that side's minimum
+    /// has nowhere to go and stays put. Position 0 is the identity.
+    static func shifted(leading: CGFloat, trailing: CGFloat, minLeading: CGFloat,
+                        minTrailing: CGFloat, position: CGFloat) -> (leading: CGFloat, trailing: CGFloat) {
+        let clamped = min(max(position, -1), 1)
+        let travel = clamped < 0
+            ? max(0, leading - minLeading)
+            : max(0, trailing - minTrailing)
+        let shift = clamped * travel
+        return (leading + shift, trailing - shift)
+    }
+}
+
+/// Converts the landscape text position between the camera-relative value
+/// stored on a phone and the physical position the layout uses.
+///
+/// On a phone in landscape the camera is on the side opposite the take-button
+/// strip, which is why `stripOnLeading == true` means the camera is on the
+/// right. Stored +1 means "toward the camera" (and physical +1 is the right
+/// edge, -1 the left), so the sign flips when the camera is on the left.
+enum LandscapeTextPosition {
+    static func physical(stored: CGFloat, stripOnLeading: Bool) -> CGFloat {
+        stripOnLeading ? stored : -stored
+    }
+
+    /// The inverse of `physical(stored:stripOnLeading:)`; the mapping is its
+    /// own inverse.
+    static func stored(physical: CGFloat, stripOnLeading: Bool) -> CGFloat {
+        LandscapeTextPosition.physical(stored: physical, stripOnLeading: stripOnLeading)
+    }
 }

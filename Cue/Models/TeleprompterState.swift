@@ -1,5 +1,6 @@
 import Foundation
 import Speech
+import UIKit
 
 struct ScriptWord: Identifiable {
     let id: Int
@@ -136,6 +137,28 @@ final class TeleprompterState: ObservableObject {
     @Published var sideMargin: CGFloat = ScriptMargins.default {
         didSet { if persistsSettings { settings.set(.sideMargin, Double(sideMargin)) } }
     }
+    /// The reading line's landscape position, separate from the portrait one
+    /// so turning the phone does not rewrite the other orientation's choice.
+    @Published var landscapeCueLineFraction: Double = 0.12 {
+        didSet { if persistsSettings { settings.set(.landscapeCueLineFraction, landscapeCueLineFraction) } }
+    }
+    /// How far the script sits from the sides of the screen in landscape,
+    /// separate from the portrait `sideMargin`.
+    @Published var landscapeSideMargin: CGFloat = ScriptMargins.default {
+        didSet { if persistsSettings { settings.set(.landscapeSideMargin, Double(landscapeSideMargin)) } }
+    }
+    /// Where the script column sits in portrait, physically: -1 is the left
+    /// edge, +1 the right, 0 centred. See `ScriptMargins.shifted(...)`.
+    @Published var textPosition: CGFloat = 0 {
+        didSet { if persistsSettings { settings.set(.textPosition, Double(textPosition)) } }
+    }
+    /// Where the script column sits in landscape. On a phone this is stored
+    /// camera-relative (+1 toward the camera, where the reader looks) so
+    /// flipping to the other landscape keeps the text under the lens; on iPad
+    /// and Mac it is physical. See `LandscapeTextPosition`.
+    @Published var landscapeTextPosition: CGFloat = 0 {
+        didSet { if persistsSettings { settings.set(.landscapeTextPosition, Double(landscapeTextPosition)) } }
+    }
     /// How much the camera feed is darkened behind the script. Higher values
     /// buy text contrast at the cost of a dimmer preview.
     @Published var cameraDimming: Double = 0.34 {
@@ -198,10 +221,20 @@ final class TeleprompterState: ObservableObject {
     private let scriptStore: ScriptStore
 
     init(settings: PrompterSettingsStore = PrompterSettingsStore(),
-         scriptStore: ScriptStore = ScriptStore()) {
+         scriptStore: ScriptStore = ScriptStore(),
+         isPhone: Bool = UIDevice.current.userInterfaceIdiom == .phone) {
         self.settings = settings
         self.scriptStore = scriptStore
         persistsSettings = !ProcessInfo.processInfo.arguments.contains("-uiTestingNoCamera")
+        // Phone landscape defaults put the column under the lens, toward the
+        // camera, with a margin and a mid-height reading line. Non-phones
+        // carry their existing portrait values over below instead. Only for a
+        // non-persisting launch: a saved value must not be overwritten here.
+        if isPhone, !persistsSettings {
+            landscapeCueLineFraction = 0.40
+            landscapeSideMargin = 64
+            landscapeTextPosition = 1
+        }
         // Lets MarketingCaptures stage the localized App Store sets with a
         // script in the storefront's own language.
         if !persistsSettings, let script = ProcessInfo.processInfo.environment["UITEST_SCRIPT"] {
@@ -209,10 +242,20 @@ final class TeleprompterState: ObservableObject {
         }
         // Store captures of the narrow centre column (#24) need the margin set
         // without opening the settings sheet; saved settings are off here.
-        if !persistsSettings, let raw = ProcessInfo.processInfo.arguments
-            .drop(while: { $0 != "-uiTestingSideMargin" }).dropFirst().first,
-           let value = Double(raw) {
-            sideMargin = CGFloat(value)
+        // Both orientations take the override so a capture shows the same column.
+        if !persistsSettings {
+            if let raw = ProcessInfo.processInfo.arguments
+                .drop(while: { $0 != "-uiTestingSideMargin" }).dropFirst().first,
+               let value = Double(raw) {
+                sideMargin = CGFloat(value)
+                landscapeSideMargin = CGFloat(value)
+            }
+            if let raw = ProcessInfo.processInfo.arguments
+                .drop(while: { $0 != "-uiTestingTextPosition" }).dropFirst().first,
+               let value = Double(raw) {
+                textPosition = CGFloat(value)
+                landscapeTextPosition = CGFloat(value)
+            }
         }
         guard persistsSettings else { return }
         fontSize = CGFloat(settings.double(.fontSize, default: Double(fontSize)))
@@ -223,6 +266,36 @@ final class TeleprompterState: ObservableObject {
         textOpacity = settings.double(.textOpacity, default: textOpacity)
         cueLineFraction = settings.double(.cueLineFraction, default: cueLineFraction)
         sideMargin = CGFloat(settings.double(.sideMargin, default: Double(sideMargin)))
+        textPosition = CGFloat(settings.double(.textPosition, default: Double(textPosition)))
+        if isPhone {
+            landscapeCueLineFraction = settings.double(.landscapeCueLineFraction, default: 0.40)
+            landscapeSideMargin = CGFloat(settings.double(.landscapeSideMargin, default: 64))
+            if settings.contains(.landscapeTextPosition) {
+                landscapeTextPosition = CGFloat(settings.double(.landscapeTextPosition, default: Double(landscapeTextPosition)))
+            } else {
+                // A glass rig's lens is behind the middle of the screen, so a
+                // mirrored reader starts centred rather than pushed sideways.
+                landscapeTextPosition = mirror ? 0 : 1
+            }
+        } else {
+            // Existing iPad/Mac readers never chose a landscape value: carry
+            // their portrait one over once rather than resetting it. Written
+            // directly so the carry-over does not rely on the property
+            // observer firing inside init.
+            if settings.contains(.landscapeCueLineFraction) {
+                landscapeCueLineFraction = settings.double(.landscapeCueLineFraction, default: landscapeCueLineFraction)
+            } else {
+                landscapeCueLineFraction = cueLineFraction
+                settings.set(.landscapeCueLineFraction, landscapeCueLineFraction)
+            }
+            if settings.contains(.landscapeSideMargin) {
+                landscapeSideMargin = CGFloat(settings.double(.landscapeSideMargin, default: Double(landscapeSideMargin)))
+            } else {
+                landscapeSideMargin = sideMargin
+                settings.set(.landscapeSideMargin, Double(landscapeSideMargin))
+            }
+            landscapeTextPosition = CGFloat(settings.double(.landscapeTextPosition, default: landscapeTextPosition))
+        }
         cameraDimming = settings.double(.cameraDimming, default: cameraDimming)
         targetWPM = settings.double(.targetWPM, default: targetWPM)
         countdownSeconds = settings.int(.countdownSeconds, default: countdownSeconds)
