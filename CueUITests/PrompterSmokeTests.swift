@@ -57,6 +57,108 @@ final class PrompterSmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["startPrompting"].waitForExistence(timeout: 5), "Exit should return to the setup screen")
     }
 
+    /// With the camera on the right the take buttons sit left of the safe
+    /// area, and they were drawn there but took no taps. `isHittable` stayed
+    /// true throughout, so this presses Restart and checks it restarted. It
+    /// presses Restart rather than Listen so no speech engine or permission
+    /// alert is involved.
+    func testTakeButtonsRespondOnBothSidesInLandscape() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone,
+                          "the take buttons sit in a side strip on iPhone only")
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestingNoCamera"]
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.buttons["startPrompting"].tap()
+        let restart = app.buttons["restart"]
+        XCTAssertTrue(restart.waitForExistence(timeout: 5))
+        let word = app.staticTexts["Being"]
+        XCTAssertTrue(word.waitForExistence(timeout: 5))
+        let window = app.windows.firstMatch
+
+        func wait(_ what: String, _ condition: @escaping () -> Bool) {
+            let met = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in condition() }, object: app)
+            XCTAssertEqual(XCTWaiter.wait(for: [met], timeout: 5), .completed, what)
+        }
+
+        for (orientation, onLeft) in [(UIDeviceOrientation.landscapeLeft, false), (.landscapeRight, true)] {
+            XCUIDevice.shared.orientation = orientation
+            let side = onLeft ? "left" : "right"
+            wait("the buttons should move to the \(side)") {
+                window.frame.width > window.frame.height
+                    && (restart.frame.midX < window.frame.midX) == onLeft
+            }
+            sleep(1)  // the rotation animation
+            let top = word.frame.midY
+
+            for dx in [0.15, 0.85] {
+                // Empty picture space drags the script, which also gives
+                // Restart something to undo.
+                window.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7))
+                    .press(forDuration: 0.1,
+                           thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.35)))
+                wait("dragging empty space did not scroll (buttons \(side))") {
+                    word.frame.midY < top - 30
+                }
+                restart.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.5)).tap()
+                wait("Restart on the \(side), tapped at \(dx) of its width, did nothing") {
+                    abs(word.frame.midY - top) < 5
+                }
+            }
+        }
+    }
+
+    /// The reading line's handle reaches a little past the text column, into
+    /// the take buttons' strip, so a finger beside a button dragged the line. With the widest column, centred, a drag in the strip
+    /// just beside a button must leave the line alone, and one on the handle
+    /// must still move it.
+    func testReadingLineDoesNotTakeTouchesBesideTheButtons() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone,
+                          "the take buttons sit in a side strip on iPhone only")
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestingNoCamera", "-uiTestingSideMargin", "0",
+                               "-uiTestingTextPosition", "0"]
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.buttons["startPrompting"].tap()
+        let listen = app.buttons["listen"]
+        XCTAssertTrue(listen.waitForExistence(timeout: 5))
+
+        // Buttons on the left is the side the handle sits on.
+        XCUIDevice.shared.orientation = .landscapeRight
+        let window = app.windows.firstMatch
+        let turned = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                window.frame.width > window.frame.height && listen.frame.midX < window.frame.midX
+            }, object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [turned], timeout: 5), .completed)
+        sleep(1)
+
+        let line = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Reading line position")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        func drag(x: CGFloat) {
+            let from = window.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: x, dy: line.frame.midY))
+            from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 40)))
+            sleep(1)  // the value lags the finger; read too soon, a move is missed
+        }
+        // The handle is a 26 pt capsule 8 pt inside the picture at margin 0.
+        let handleX = app.otherElements["pictureFrame"].frame.minX + 8 + 13
+        let before = line.value as? String
+        // 17 pt right of the button, still inside the strip: the handle takes
+        // this one unless the strip is covered (touches land a little outside
+        // a shape).
+        drag(x: listen.frame.maxX + 17)
+        XCTAssertEqual(line.value as? String, before,
+                       "A drag beside a button, inside the strip, moved the reading line")
+        drag(x: handleX)
+        XCTAssertNotEqual(line.value as? String, before, "The handle itself must still drag the line")
+    }
+
     /// Landscape moves the take controls from a bottom bar to the black strip
     /// beside the picture. The failure this guards against is a bar that keeps
     /// eating the little vertical space landscape has, or controls landing

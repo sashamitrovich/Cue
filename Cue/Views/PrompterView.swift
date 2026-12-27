@@ -656,13 +656,17 @@ struct PrompterView: View {
                     .transition(.move(edge: settingsOnLeading ? .leading : .trailing))
                 }
             }
+            // Empty space has to take the script drag. Declared before
+            // `ignoresSafeArea`, so the shape is the whole screen: declared
+            // after it, everything left of the safe area stopped taking taps,
+            // and with the camera on the right that was every take button.
+            .contentShape(Rectangle())
             // The whole prompter bleeds to the edges — a camera app shows the
             // feed under the Dynamic Island and home indicator, and chrome is
             // padded by the insets instead.
             .ignoresSafeArea()
             .animation(.easeInOut(duration: 0.28), value: isLandscape)
             .animation(.easeInOut(duration: 0.3), value: showVoiceTip)
-            .contentShape(Rectangle())
             .gesture(
                 DragGesture()
                     .onChanged { value in
@@ -1811,6 +1815,18 @@ struct PrompterView: View {
                 statusChipRow(frame: frame)
                 utilityChip(frame: frame)
             }
+            // The strip belongs to the buttons. iOS takes touches a little
+            // outside a shape, so the reading line's handle, starting just
+            // past the strip, would otherwise be dragged from inside it. A
+            // drag here still scrolls the script, by way of the root gesture.
+            if let strip = frame.strip {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture {}
+                    .frame(width: strip.width, height: strip.height)
+                    .position(x: strip.midX, y: strip.midY)
+                    .accessibilityHidden(true)
+            }
             controlStrip(frame: frame)
         }
         .frame(width: frame.fullSize.width, height: frame.fullSize.height)
@@ -2338,8 +2354,9 @@ struct PrompterView: View {
             .frame(width: frame.picture.width, height: frame.picture.height)
             .position(x: frame.picture.midX, y: frame.picture.midY)
         }
-        .ignoresSafeArea()
+        // Shape first, then bleed: see the root's `contentShape`.
         .contentShape(Rectangle())
+        .ignoresSafeArea()
         .onTapGesture { countdownDeadline = nil }
         .accessibilityLabel("Starting in \(remaining) seconds")
         .transition(.opacity)
