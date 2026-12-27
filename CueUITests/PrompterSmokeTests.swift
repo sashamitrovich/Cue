@@ -451,15 +451,23 @@ final class PrompterSmokeTests: XCTestCase {
     /// has been pushed below the fold. Asserting on a fixed position breaks
     /// every time a setting is added above it — which is exactly what adding
     /// the "Read text" slider did.
+    ///
+    /// `requiringHittable` is false for a slider that is expected to be
+    /// disabled (Text position at Side margins 0): a disabled control may not
+    /// report itself hittable even when it is on screen, so the visibility
+    /// check falls back to intersection with the scrolling Form.
     @discardableResult
-    private func revealSlider(named name: String, in app: XCUIApplication) -> XCUIElement {
+    private func revealSlider(named name: String, in app: XCUIApplication,
+                              scroller: XCUIElement? = nil,
+                              requiringHittable: Bool = true) -> XCUIElement {
         let slider = app.sliders[name]
         // The settings sheet is a SwiftUI Form, which is lazy: a row below the
         // fold is not merely off-screen, it does not exist in the tree yet.
         // Swiping the app itself doesn't scroll it — the scrollable element
         // has to be the one that gets the gesture.
-        let scroller = [app.collectionViews.firstMatch, app.tables.firstMatch, app.scrollViews.firstMatch]
-            .first { $0.exists } ?? app
+        let scrollable = scroller
+            ?? [app.collectionViews.firstMatch, app.tables.firstMatch, app.scrollViews.firstMatch]
+                .first { $0.exists } ?? app
         // Generous, because how many drags this needs depends on how many rows
         // the sheet shows at once — and Prompter settings is now a partial
         // sheet (a single ~45% detent, so the script stays visible while you
@@ -472,12 +480,16 @@ final class PrompterSmokeTests: XCTestCase {
         // is willing to look; the property being asserted is that the row is
         // reachable at all.
         for _ in 0..<48 {
-            if slider.exists && slider.isHittable { return slider }
+            let visible = slider.exists && !slider.frame.isEmpty
+                && (requiringHittable
+                    ? slider.isHittable
+                    : scrollable.frame.insetBy(dx: -1, dy: -1).intersects(slider.frame))
+            if visible { return slider }
             // Short drags, not swipes: a full swipe scrolls straight past the
             // row. Held near the left edge so the gesture can never land on a
             // slider thumb and change a value on the way past.
-            let from = scroller.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.72))
-            let to = scroller.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.52))
+            let from = scrollable.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.72))
+            let to = scrollable.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.52))
             from.press(forDuration: 0.05, thenDragTo: to)
         }
         return slider
@@ -503,6 +515,9 @@ final class PrompterSmokeTests: XCTestCase {
     /// measured on the reading line's accessibility frame, which spans
     /// exactly the script column (its leading and trailing insets).
     func testSideMarginMovesTheScriptInBothOrientations() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone,
+                          "the picture frame is for iPhone; iPad and Mac keep the full-screen layout")
+
         func launch(sideMargin: Int, textPosition: Int) -> XCUIApplication {
             let app = XCUIApplication()
             app.launchArguments = ["-uiTestingNoCamera",
@@ -540,6 +555,20 @@ final class PrompterSmokeTests: XCTestCase {
         // Margin: position 0 keeps the column centred on the picture, so both
         // its edges come in as the margin grows.
         let narrow = launch(sideMargin: 0, textPosition: 0)
+        // At Side margins 0 the column is already at its minimum insets, so
+        // Text position has nowhere to move it and the control is disabled.
+        narrow.buttons["prompterSettings"].tap()
+        let form = narrow.descendants(matching: .any)
+            .matching(identifier: "prompterSettingsForm").firstMatch
+        XCTAssertTrue(form.waitForExistence(timeout: 5), "the settings Form must appear")
+        let textPosition = revealSlider(named: "Text position", in: narrow,
+                                        scroller: form, requiringHittable: false)
+        XCTAssertTrue(textPosition.exists, "the Text position slider must exist in the settings Form")
+        XCTAssertFalse(textPosition.isEnabled,
+                       "Text position must be disabled while Side margins are 0")
+        narrow.buttons["done"].tap()
+        XCTAssertTrue(form.waitForNonExistence(timeout: 5), "the settings Form must close")
+
         let narrowPortrait = column(of: narrow, in: .portrait, "margin 0 portrait")
         let narrowLandscape = column(of: narrow, in: .landscapeLeft, "margin 0 landscape")
         narrow.terminate()
@@ -547,6 +576,12 @@ final class PrompterSmokeTests: XCTestCase {
         let wide = launch(sideMargin: 64, textPosition: 0)
         let widePortrait = column(of: wide, in: .portrait, "margin 64 portrait")
         let wideLandscape = column(of: wide, in: .landscapeLeft, "margin 64 landscape")
+        // The take-button strip is on whichever edge `listen` sits on in
+        // landscape. It does not depend on the text position, and the stored
+        // landscape text position is camera-relative on a phone (+1 = toward
+        // the camera, opposite the strip), so this decides which stored end is
+        // physically the right end of the Text position slider.
+        let stripOnLeading = wide.buttons["listen"].frame.midX < wide.windows.firstMatch.frame.midX
         wide.terminate()
 
         XCTAssertLessThan(
@@ -568,9 +603,11 @@ final class PrompterSmokeTests: XCTestCase {
 
         // Text position: margin 64 leaves spare room to move into. Position
         // -1 and +1 put the column at opposite ends, with its width unchanged.
-        // In portrait the stored position is physical; in phone landscape it
-        // is camera-relative, so the direction it moves relative to the screen
-        // depends on which side the strip is on — what matters is that it moves.
+        // In portrait the stored position is physical (-1 left, +1 right). In
+        // phone landscape it is camera-relative, and the Text position slider
+        // shows/sets the physical side; the launches below still pass the
+        // stored ends. Assert each physical end against the centred column, not
+        // just that the two differ, so movement the wrong way cannot pass.
         let left = launch(sideMargin: 64, textPosition: -1)
         let leftPortrait = column(of: left, in: .portrait, "position -1 portrait")
         let leftLandscape = column(of: left, in: .landscapeLeft, "position -1 landscape")
@@ -593,11 +630,177 @@ final class PrompterSmokeTests: XCTestCase {
             rightPortrait.midX, leftPortrait.midX + 4,
             "portrait: text position must move the column (left \(leftPortrait.midX), right \(rightPortrait.midX))"
         )
+        // Stored +1 is toward the camera, which is opposite the strip: on a
+        // phone in landscape that is physical right when the strip is leading
+        // and physical left when it is trailing. These are the stored values
+        // the slider's far-right and far-left ends write.
+        let farRightLandscape = stripOnLeading ? rightLandscape : leftLandscape
+        let farLeftLandscape = stripOnLeading ? leftLandscape : rightLandscape
         XCTAssertGreaterThan(
-            abs(rightLandscape.midX - leftLandscape.midX), 4,
-            "landscape: text position must move the column too "
-            + "(position -1: \(leftLandscape.midX), position 1: \(rightLandscape.midX))"
+            farRightLandscape.midX, wideLandscape.midX + 4,
+            "landscape: the Text position slider at its far right must move the column right "
+            + "(strip \(stripOnLeading ? "leading" : "trailing"), centred \(wideLandscape.midX), "
+            + "far right \(farRightLandscape.midX))"
         )
+        XCTAssertLessThan(
+            farLeftLandscape.midX, wideLandscape.midX - 4,
+            "landscape: the Text position slider at its far left must move the column left "
+            + "(strip \(stripOnLeading ? "leading" : "trailing"), centred \(wideLandscape.midX), "
+            + "far left \(farLeftLandscape.midX))"
+        )
+    }
+
+    /// The phone landscape settings panel is a see-through overlay on the
+    /// strip side. Opening it must leave the take button in the strip clear
+    /// and usable, hide the chips on that side, and scroll only its own Form
+    /// when dragged — the script behind must stay still. Closing it brings
+    /// the settings and exit chips back. Both landscape orientations, because
+    /// the panel and strip swap sides with the thumb edge.
+    func testLandscapeSettingsPanelKeepsTakeButtonClearAndScriptStill() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone,
+                          "the phone landscape settings panel hides the chips and sits beside the strip")
+
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestingNoCamera"]
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        defer { XCUIDevice.shared.orientation = .portrait }
+
+        app.buttons["startPrompting"].tap()
+        let listen = app.buttons["listen"]
+        XCTAssertTrue(listen.waitForExistence(timeout: 5), "prompter should show the Listen button")
+
+        /// Waits until the rotation has finished: the first landscape changes
+        /// the window's shape, while switching between the two landscapes
+        /// shares a shape, so wait for the strip's listen button to swap
+        /// sides, then let the rotation animation settle.
+        func rotate(to orientation: UIDeviceOrientation, from previous: UIDeviceOrientation) {
+            let wasOnLeadingHalf = listen.frame.midX < app.windows.firstMatch.frame.midX
+            XCUIDevice.shared.orientation = orientation
+            let deadline = Date().addingTimeInterval(6)
+            if previous.isLandscape {
+                while (listen.frame.midX < app.windows.firstMatch.frame.midX) == wasOnLeadingHalf,
+                      Date() < deadline {
+                    Thread.sleep(forTimeInterval: 0.1)
+                }
+            } else {
+                while app.windows.firstMatch.frame.width <= app.windows.firstMatch.frame.height,
+                      Date() < deadline {
+                    Thread.sleep(forTimeInterval: 0.1)
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.5)  // the rotation animation
+            let what = "orientation \(orientation.rawValue)"
+            XCTAssertTrue(listen.waitForExistence(timeout: 5), "listen (\(what))")
+            XCTAssertTrue(listen.isHittable, "listen must be tappable (\(what))")
+            let settingsChip = app.buttons["prompterSettings"]
+            XCTAssertTrue(settingsChip.waitForExistence(timeout: 5),
+                          "settings chip must be visible (\(what))")
+            XCTAssertTrue(settingsChip.isHittable, "settings chip must be tappable (\(what))")
+        }
+
+        /// Waits until an element exists and is tappable — a chip can be back
+        /// in the tree while the panel is still sliding past it on the way off.
+        func waitUntilHittable(_ element: XCUIElement, _ what: String,
+                               timeout: TimeInterval = 5) {
+            let deadline = Date().addingTimeInterval(timeout)
+            while !(element.exists && element.isHittable), Date() < deadline {
+                Thread.sleep(forTimeInterval: 0.1)
+            }
+            XCTAssertTrue(element.exists && element.isHittable,
+                          "\(what) must be tappable")
+        }
+
+        /// Polls until an element's frame stops changing, so geometry is
+        /// measured after the panel's slide-in animation rather than during
+        /// it (which would transiently sweep the panel over the strip).
+        func settledFrame(of element: XCUIElement, timeout: TimeInterval = 3) -> CGRect {
+            var last: CGRect?
+            var stable = 0
+            let deadline = Date().addingTimeInterval(timeout)
+            while Date() < deadline {
+                let frame = element.frame
+                if let last,
+                   abs(frame.midX - last.midX) <= 0.5,
+                   abs(frame.midY - last.midY) <= 0.5,
+                   abs(frame.width - last.width) <= 0.5,
+                   abs(frame.height - last.height) <= 0.5 {
+                    stable += 1
+                    if stable >= 2 { return frame }
+                } else {
+                    last = frame
+                    stable = 0
+                }
+                Thread.sleep(forTimeInterval: 0.05)
+            }
+            return element.frame
+        }
+
+        var previous = UIDeviceOrientation.portrait
+        for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
+            let what = "orientation \(orientation.rawValue)"
+            rotate(to: orientation, from: previous)
+            previous = orientation
+
+            app.buttons["prompterSettings"].tap()
+            let form = app.descendants(matching: .any)
+                .matching(identifier: "prompterSettingsForm").firstMatch
+            XCTAssertTrue(form.waitForExistence(timeout: 5),
+                          "the settings Form must appear (\(what))")
+            let formFrame = settledFrame(of: form)
+            XCTAssertGreaterThan(formFrame.width, 0, "the settings Form has a frame (\(what))")
+
+            let listenFrame = listen.frame
+            XCTAssertTrue(listen.isHittable,
+                          "the play/listen button must stay tappable beside the panel (\(what))")
+            XCTAssertFalse(listenFrame.intersects(formFrame),
+                           "the play/listen button at \(listenFrame) must not intersect the "
+                           + "settings Form at \(formFrame) (\(what))")
+
+            // The utility chip shares the strip side with the panel, so it
+            // gets out of the way while the panel is open.
+            XCTAssertTrue(app.buttons["prompterSettings"].waitForNonExistence(timeout: 5),
+                          "settings chip must hide while the panel is open (\(what))")
+            XCTAssertTrue(app.buttons["exit"].waitForNonExistence(timeout: 5),
+                          "exit chip must hide while the panel is open (\(what))")
+
+            let word = app.staticTexts.matching(identifier: "Being").firstMatch
+            XCTAssertTrue(word.waitForExistence(timeout: 5), "opening word must exist (\(what))")
+            let before = settledFrame(of: word)
+            XCTAssertTrue(app.windows.firstMatch.frame.intersects(before),
+                          "opening word must be on screen before the drag (\(what)): \(before)")
+
+            // Drag up inside the Form: it scrolls the Form, never the script
+            // behind the see-through panel. Held near the left edge so the
+            // gesture cannot land on a slider thumb and change a value.
+            let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.72))
+            let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.52))
+            from.press(forDuration: 0.05, thenDragTo: to)
+
+            let after = settledFrame(of: word)
+            XCTAssertEqual(after.midX, before.midX, accuracy: 1,
+                           "dragging inside the Form must not move the script sideways (\(what)): "
+                           + "\(before) -> \(after)")
+            XCTAssertEqual(after.midY, before.midY, accuracy: 1,
+                           "dragging inside the Form must not move the script vertically (\(what)): "
+                           + "\(before) -> \(after)")
+
+            let done = app.buttons["done"]
+            XCTAssertTrue(done.waitForExistence(timeout: 5), "Done button must exist (\(what))")
+            XCTAssertTrue(done.isHittable, "Done button must be tappable (\(what))")
+            done.tap()
+            XCTAssertTrue(form.waitForNonExistence(timeout: 5),
+                          "the settings Form must close (\(what))")
+
+            let settingsBack = app.buttons["prompterSettings"]
+            let exitBack = app.buttons["exit"]
+            XCTAssertTrue(settingsBack.waitForExistence(timeout: 5),
+                          "settings chip must be back after Done (\(what))")
+            XCTAssertTrue(exitBack.waitForExistence(timeout: 5),
+                          "exit chip must be back after Done (\(what))")
+            waitUntilHittable(settingsBack, "settings chip after Done (\(what))")
+            waitUntilHittable(exitBack, "exit chip after Done (\(what))")
+        }
     }
 
     /// #17: a Portuguese script shows Portuguese on the setup screen before
