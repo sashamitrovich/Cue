@@ -188,7 +188,9 @@ struct PrompterView: View {
     /// edge.
     private func settingsPanelWidth(frame: PrompterFrame, insets: EdgeInsets) -> CGFloat {
         if usesPictureFrame {
-            return min(340, frame.picture.width * 0.5)
+            // Narrower on a no-strip phone, where it is inset past the
+            // buttons and must still leave the script's column alone.
+            return min(frame.isFallback ? 300 : 340, frame.picture.width * 0.5)
         }
         let picture = frame.picture
         let keep = picture.width * 0.38
@@ -232,9 +234,7 @@ struct PrompterView: View {
     /// (`railOnLeading ? .trailing : .leading`, which is leading in portrait
     /// because there is no rail there).
     private func panelOnLeading(frame: PrompterFrame) -> Bool {
-        // A phone with no strip (16:9, such as the SE) floats the take
-        // buttons on the thumb edge, so its panel goes to the other side.
-        usesPictureFrame && !frame.isFallback ? railOnLeading : !railOnLeading
+        usesPictureFrame ? railOnLeading : !railOnLeading
     }
 
     /// How far the panel is inset from the screen edge on its outer side. On
@@ -247,7 +247,9 @@ struct PrompterView: View {
             let strip = onLeading
                 ? frame.picture.minX
                 : frame.fullSize.width - frame.picture.maxX
-            return max(strip, safe)
+            // With no strip (16:9, such as the SE) the take buttons float
+            // on this edge, so keep the room a strip would have given them.
+            return frame.isFallback ? safe + PrompterFrame.landscapeMinStrip : max(strip, safe)
         }
         return safe
     }

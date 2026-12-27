@@ -139,6 +139,7 @@ struct PrompterControlsSheet: View {
             if isPanel { Self.backdrop }
         }
         .modifier(PrompterSheetStyle(isPanel: isPanel))
+        .modifier(PanelSwallowsMouseDrags(active: isPanel))
         .tint(PrompterView.accent)
         .preferredColorScheme(.dark)
     }
@@ -506,5 +507,22 @@ private struct SeeThroughSheetBackground: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// On the Mac a click-drag does not scroll a Form, so it would fall through to
+/// the prompter behind and drag the script. On iPhone and iPad the Form's own
+/// scrolling already takes the drag.
+private struct PanelSwallowsMouseDrags: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        #if targetEnvironment(macCatalyst)
+        content
+            .contentShape(Rectangle())
+            .gesture(DragGesture(), including: active ? .all : .subviews)
+        #else
+        content
+        #endif
     }
 }
