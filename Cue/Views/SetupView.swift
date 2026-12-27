@@ -32,7 +32,8 @@ struct SetupView: View {
     }
 
     private var scriptIsEmpty: Bool {
-        state.scriptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        SpeakerHints.spokenText(of: state.scriptText)
+            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// `nil` (typed fresh, or a shared script) always counts as editable —

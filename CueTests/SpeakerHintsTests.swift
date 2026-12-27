@@ -303,4 +303,12 @@ final class SpeakerHintsTests: XCTestCase {
         state.applyAutoLocaleIfNeeded()
         XCTAssertTrue(state.recognitionLocale.hasPrefix("pt"), "got \(state.recognitionLocale)")
     }
+
+    func testAMarkdownLinkAddressIsNotSpoken() {
+        XCTAssertEqual(SpeakerHints.spokenText(of: "see [the docs](https://example.com) today"), "see today")
+    }
+
+    func testAnAsideAfterAHintIsStillSpoken() {
+        XCTAssertEqual(SpeakerHints.spokenText(of: "[pause](really) yes"), "(really) yes")
+    }
 }

@@ -645,6 +645,12 @@ struct PrompterView: View {
                         settingsOnLeading ? .leading : .trailing,
                         panelOuterPadding(frame: frame, insets: insets, onLeading: settingsOnLeading))
                     .padding(.top, panelTopPadding(frame: frame, insets: insets))
+                    // iPad and Mac used a modal sheet in portrait before, so
+                    // VoiceOver must still go to the panel rather than read the
+                    // whole script first. Not on a phone, where the take
+                    // buttons beside the panel stay in reach.
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAddTraits(usesPictureFrame ? [] : .isModal)
                     .transition(.move(edge: settingsOnLeading ? .leading : .trailing))
                 }
             }

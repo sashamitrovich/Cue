@@ -97,8 +97,9 @@ enum SpeakerHints {
                     fragments.append(Fragment(text: spoken, isHint: false))
                     spoken = ""
                 }
-                fragments.append(Fragment(text: String(line[index...close]), isHint: true))
-                index = line.index(after: close)
+                let end = linkAddressEnd(in: line, after: close) ?? close
+                fragments.append(Fragment(text: String(line[index...end]), isHint: true))
+                index = line.index(after: end)
                 continue
             }
             spoken.append(character)
@@ -108,6 +109,19 @@ enum SpeakerHints {
             fragments.append(Fragment(text: spoken, isHint: false))
         }
         return fragments
+    }
+
+    /// The `)` ending a Markdown link address written straight after the `]`
+    /// at `close`, or nil. Only something that reads as an address counts, so
+    /// an aside in round brackets after a hint is still spoken.
+    private static func linkAddressEnd(in line: String, after close: String.Index) -> String.Index? {
+        let open = line.index(after: close)
+        guard open < line.endIndex, line[open] == "(",
+              let end = line[open...].firstIndex(of: ")") else { return nil }
+        let address = line[line.index(after: open)..<end]
+        let looksLikeAddress = address.contains("://") || address.hasPrefix("mailto:")
+            || address.hasPrefix("www.") || address.hasPrefix("#")
+        return looksLikeAddress && !address.contains(where: { $0.isWhitespace }) ? end : nil
     }
 
     /// The `]` that closes the `[` at `open`, counting nested brackets, or nil
