@@ -35,6 +35,12 @@
             "state": "translated",
             "value": "On Cue nutzt die Kamera, um deine Aufnahme zu filmen."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On Cue utilise la caméra pour filmer votre prise."
+          }
         }
       }
     },
@@ -70,6 +76,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "On Cue hört deine Stimme, um das Skript beim Sprechen mitzuscrollen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On Cue écoute votre voix pour faire défiler le texte pendant que vous parlez."
           }
         }
       }
@@ -107,6 +119,12 @@
             "state": "translated",
             "value": "On Cue speichert fertige Aufnahmen in deiner Fotos-Mediathek."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On Cue enregistre les vidéos terminées dans votre photothèque."
+          }
         }
       }
     },
@@ -142,6 +160,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "On Cue nutzt die Spracherkennung auf dem Gerät, um deine Stelle im Skript zu verfolgen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On Cue utilise la reconnaissance vocale sur l’appareil pour suivre votre position dans le texte."
           }
         }
       }

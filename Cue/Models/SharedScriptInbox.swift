@@ -65,7 +65,7 @@ struct SharedScriptInbox {
         // Strip the timestamp prefix that keeps filenames unique.
         let stem = newest.deletingPathExtension().lastPathComponent
         let name = stem.split(separator: "-").dropFirst().joined(separator: " ")
-        return (name.isEmpty ? "Shared script" : name, text)
+        return (name.isEmpty ? String(localized: "Shared script") : name, text)
     }
 
     /// Called once the app has taken the script, so it isn't offered twice.

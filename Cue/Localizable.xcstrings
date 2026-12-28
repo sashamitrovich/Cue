@@ -29,6 +29,12 @@
             "state": "translated",
             "value": "„%@“ wurde mit On Cue geteilt. Wenn du es verwendest, ersetzt es dein aktuelles Skript."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » a été partagé avec On Cue. L’utiliser remplace le texte que vous avez ici."
+          }
         }
       }
     },
@@ -56,6 +62,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "\"scroll down\" oder \"go on\""
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« scroll down » ou « go on »"
           }
         }
       }
@@ -85,6 +97,12 @@
             "state": "translated",
             "value": "\"scroll up\" oder \"go back\""
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« scroll up » ou « go back »"
+          }
         }
       }
     },
@@ -112,6 +130,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ kann hier nicht bearbeitet werden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de modifier %@ ici"
           }
         }
       }
@@ -141,6 +165,12 @@
             "state": "translated",
             "value": "%@ enthielt keinen lesbaren Text."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ne contient aucun texte lisible."
+          }
         }
       }
     },
@@ -168,6 +198,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ist jetzt auf diesem Gerät. Ab der nächsten Aufnahme hört On Cue offline zu."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est maintenant sur cet appareil. Dès la prochaine prise, On Cue écoute hors connexion."
           }
         }
       }
@@ -197,6 +233,12 @@
             "state": "translated",
             "value": "%@ wird noch geladen, deshalb nutzt diese Aufnahme die serverbasierte Spracherkennung von Apple – denselben Dienst, den iOS für die Diktierfunktion verwendet. Ab der nächsten Aufnahme hört On Cue auf diesem Gerät zu."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est encore en cours de téléchargement : cette prise utilise la reconnaissance vocale d’Apple sur serveur, le même service qu’iOS utilise pour Dictée. Dès la prochaine prise, On Cue écoute sur cet appareil."
+          }
         }
       }
     },
@@ -224,6 +266,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ist nicht als lokaler Dienst auf dem Gerät verfügbar, und die serverbasierte Spracherkennung von Apple ist nicht erreichbar. Prüfe deine Internetverbindung oder wähle eine andere Sprache."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’est pas disponible en local sur l’appareil, et la reconnaissance vocale d’Apple sur serveur est injoignable. Vérifiez votre connexion internet ou choisissez une autre langue."
           }
         }
       }
@@ -253,6 +301,12 @@
             "state": "translated",
             "value": "%@ ist nicht als lokaler Dienst auf dem Gerät verfügbar, deshalb nutzt On Cue die serverbasierte Spracherkennung von Apple – denselben Dienst, den iOS für die Diktierfunktion verwendet. Dafür ist eine Internetverbindung nötig."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’est pas disponible en local sur l’appareil : On Cue utilise donc la reconnaissance vocale d’Apple sur serveur, le même service qu’iOS utilise pour Dictée. Une connexion internet est nécessaire."
+          }
         }
       }
     },
@@ -280,6 +334,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@em Tempo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rythme %@"
           }
         }
       }
@@ -315,6 +375,12 @@
             "state": "translated",
             "value": "%@ · %lld W/min"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld mots/min"
+          }
         }
       }
     },
@@ -349,6 +415,12 @@
             "state": "translated",
             "value": "%@%@ übrig"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "encore %@%@"
+          }
         }
       }
     },
@@ -379,6 +451,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld Prozent"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld pour cent"
           }
         }
       }
@@ -474,6 +552,24 @@
               }
             }
           }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld mot · environ %@ à un"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld mots · environ %@ à un"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -501,6 +597,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld W/min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mots/min"
           }
         }
       }
@@ -530,6 +632,12 @@
             "state": "translated",
             "value": "%llds"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld s"
+          }
         }
       }
     },
@@ -557,6 +665,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ein Vorlauf, bevor das Zuhören beginnt, damit du den Bildausschnitt prüfen und dich sammeln kannst. Tippe irgendwo, um den Start abzubrechen, wenn du noch nicht bereit bist."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un décompte avant le début de l’écoute, pour vérifier votre cadrage et vous poser avant de parler. Touchez n’importe où pour annuler si vous n’êtes pas prêt."
           }
         }
       }
@@ -586,6 +700,12 @@
             "state": "translated",
             "value": "Gelesenen Text abdunkeln"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atténuer le texte déjà lu"
+          }
         }
       }
     },
@@ -613,6 +733,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bereit"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prêt"
           }
         }
       }
@@ -642,6 +768,12 @@
             "state": "translated",
             "value": "Bevor du beginnst"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avant de commencer"
+          }
         }
       }
     },
@@ -669,6 +801,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kamera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caméra"
           }
         }
       }
@@ -698,6 +836,12 @@
             "state": "translated",
             "value": "Für die Aufnahme braucht On Cue Zugriff auf Kamera und Mikrofon."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’accès à la caméra et au micro est nécessaire pour filmer."
+          }
         }
       }
     },
@@ -725,6 +869,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abbrechen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
           }
         }
       }
@@ -754,6 +904,12 @@
             "state": "translated",
             "value": "Aufnahme"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prise de vue"
+          }
         }
       }
     },
@@ -781,6 +937,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kamera konnte nicht gewechselt werden: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de changer de caméra : %@"
           }
         }
       }
@@ -810,6 +972,12 @@
             "state": "translated",
             "value": "Kamera konnte nicht gewechselt werden: Diese Kamera ist auf diesem Gerät nicht verfügbar."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de changer de caméra : cette caméra n’est pas disponible sur cet appareil."
+          }
         }
       }
     },
@@ -837,6 +1005,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kamera konnte nicht gewechselt werden: Der Kameraeingang konnte nicht hinzugefügt werden."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de changer de caméra : l’entrée vidéo n’a pas pu être ajoutée."
           }
         }
       }
@@ -866,6 +1040,12 @@
             "state": "translated",
             "value": "Kamera konnte nicht gewechselt werden: Der Kameraeingang konnte nicht erstellt werden."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de changer de caméra : l’entrée vidéo n’a pas pu être créée."
+          }
         }
       }
     },
@@ -893,6 +1073,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "HDR konnte nicht geändert werden: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de modifier le HDR : %@"
           }
         }
       }
@@ -922,6 +1108,12 @@
             "state": "translated",
             "value": "Schwachlicht-Verstärkung konnte nicht geändert werden: %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de modifier l’amélioration en basse lumière : %@"
+          }
         }
       }
     },
@@ -949,6 +1141,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Qualität konnte nicht geändert werden: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de modifier la qualité : %@"
           }
         }
       }
@@ -978,6 +1176,12 @@
             "state": "translated",
             "value": "Audiositzung konnte nicht eingerichtet werden: %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de configurer la session audio : %@"
+          }
         }
       }
     },
@@ -1005,6 +1209,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datei konnte nicht geöffnet werden: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir ce fichier : %@"
           }
         }
       }
@@ -1040,6 +1250,12 @@
             "state": "translated",
             "value": "%@ konnte nicht gelesen werden: %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire %@ : %@"
+          }
         }
       }
     },
@@ -1074,6 +1290,12 @@
             "state": "translated",
             "value": "Speichern in %@ fehlgeschlagen: %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’enregistrer dans %@ : %@"
+          }
         }
       }
     },
@@ -1101,6 +1323,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Speichern in Fotos fehlgeschlagen: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’enregistrer dans Photos : %@"
           }
         }
       }
@@ -1130,6 +1358,12 @@
             "state": "translated",
             "value": "Mikrofon konnte nicht gestartet werden: %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de démarrer le micro : %@"
+          }
         }
       }
     },
@@ -1157,6 +1391,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Countdown"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compte à rebours"
           }
         }
       }
@@ -1186,6 +1426,12 @@
             "state": "translated",
             "value": "Dimmen"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assombrir"
+          }
         }
       }
     },
@@ -1213,6 +1459,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fertig"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminé"
           }
         }
       }
@@ -1242,6 +1494,12 @@
             "state": "translated",
             "value": "Bearbeitung beenden"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer la saisie"
+          }
         }
       }
     },
@@ -1269,6 +1527,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ wird geladen, damit On Cue offline zuhören kann — %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement de %@ pour qu’On Cue écoute hors connexion : %@"
           }
         }
       }
@@ -1298,6 +1562,12 @@
             "state": "translated",
             "value": "Wird für die Offline-Nutzung geladen — %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement pour une utilisation hors connexion : %@"
+          }
         }
       }
     },
@@ -1325,6 +1595,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Download wurde nicht abgeschlossen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le téléchargement n’a pas abouti."
           }
         }
       }
@@ -1354,6 +1630,12 @@
             "state": "translated",
             "value": "Zieh das Skript mit dem Finger"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faites glisser le texte avec le doigt"
+          }
         }
       }
     },
@@ -1381,6 +1663,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ wird bearbeitet – Änderungen werden automatisch gespeichert"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modification de %@ : les changements sont enregistrés automatiquement"
           }
         }
       }
@@ -1416,6 +1704,12 @@
             "state": "translated",
             "value": "%@ vergangen, noch etwa %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ écoulé, environ %@ restant"
+          }
         }
       }
     },
@@ -1443,6 +1737,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vergangene Sprechzeit, eine Schätzung der Restzeit und dein Tempo. Die Schätzung ist mit ~ markiert, bis On Cue genug von der Aufnahme gehört hat, um zu messen, wie schnell du tatsächlich sprichst."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le temps de parole écoulé, une estimation du temps restant et votre rythme. L’estimation est précédée d’un ~ tant qu’On Cue n’a pas assez entendu la prise pour mesurer votre vitesse réelle."
           }
         }
       }
@@ -1472,6 +1772,12 @@
             "state": "translated",
             "value": "Erlaube den Zugriff auf Fotos, um deine Aufnahme zu sichern (sie liegt noch als %@ auf dem Gerät)."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisez l’accès à Photos pour conserver votre prise (elle reste sur l’appareil sous le nom %@)."
+          }
         }
       }
     },
@@ -1499,6 +1805,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geschätztes Lesetempo: %lld Wörter pro Minute"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rythme de lecture estimé : %lld mots par minute"
           }
         }
       }
@@ -1528,6 +1840,12 @@
             "state": "translated",
             "value": "Beenden"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitter"
+          }
         }
       }
     },
@@ -1555,6 +1873,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blick zur Linse"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regardez l’objectif"
           }
         }
       }
@@ -1584,6 +1908,12 @@
             "state": "translated",
             "value": "Kamera wechseln"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changer de caméra"
+          }
         }
       }
     },
@@ -1611,6 +1941,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stellt das Skript auf den Kopf – für Teleprompter-Aufbauten, die den Bildschirm über eine Glasscheibe vor der Linse spiegeln; die Spiegelung dreht es wieder richtig herum. Die Bedienelemente bleiben genau, wo sie sind, und lesen sich normal, weil du sie direkt ansiehst und nicht durch das Glas. Liest du direkt vom Telefon? Dann lass es aus."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retourne le texte de haut en bas pour les prompteurs qui réfléchissent l’écran sur une vitre placée devant l’objectif ; le reflet le remet à l’endroit. Les commandes restent à leur place et se lisent normalement, puisque vous les regardez directement et non à travers la vitre. Vous lisez directement sur le téléphone ? Laissez cette option désactivée."
           }
         }
       }
@@ -1640,6 +1976,12 @@
             "state": "translated",
             "value": "Bildrate"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images par seconde"
+          }
         }
       }
     },
@@ -1668,6 +2010,12 @@
             "state": "translated",
             "value": "Tippe in einer anderen App – Notizen, Mail, Dateien, Drive – auf Teilen und wähle On Cue. Das Skript wartet hier auf dich, und On Cue fragt, bevor es dein vorhandenes Skript ersetzt. Ein Google-Dokument wird als Link statt als Text geteilt; nutze daher „Kopie senden“ und wähle Nur-Text oder Rich Text."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depuis une autre app (Notes, Mail, Fichiers, Drive), touchez Partager et choisissez On Cue. Le texte vous attend ici, et On Cue vous demande confirmation avant de remplacer celui que vous avez déjà. Un document Google se partage sous forme de lien et non de texte : utilisez « Envoyer une copie » et choisissez texte brut ou texte enrichi."
+          }
         }
       }
     },
@@ -1695,6 +2043,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gleich geht’s los …"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparez-vous…"
           }
         }
       }
@@ -1727,6 +2081,12 @@
             "state": "translated",
             "value": "HDR-Video"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vidéo HDR"
+          }
         }
       }
     },
@@ -1754,6 +2114,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "So funktioniert On Cue"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment marche On Cue"
           }
         }
       }
@@ -1783,6 +2149,12 @@
             "state": "translated",
             "value": "Importieren"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer"
+          }
         }
       }
     },
@@ -1810,6 +2182,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Im Querformat wandern die Bedienelemente an die Seite, auf der sie schon waren – so bleiben sie unter demselben Daumen und nehmen dem Skript keine Höhe weg."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À l’horizontale, les commandes se placent sur le bord où elles étaient déjà : elles restent sous le même pouce et ne prennent plus la hauteur dont le texte a besoin."
           }
         }
       }
@@ -1839,6 +2217,12 @@
             "state": "translated",
             "value": "Beim Zuhören springt das Skript eine Bildschirmzeile zurück, und die Markierung wandert mit, sodass diese Zeile wieder als ungelesen gilt. Sag es noch einmal, um weiter zurückzugehen."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendant l’écoute, le texte recule d’une ligne à l’écran et le curseur suit, si bien que cette ligne redevient non lue. Répétez la commande pour reculer davantage."
+          }
         }
       }
     },
@@ -1866,6 +2250,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Im Prompter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le prompteur"
           }
         }
       }
@@ -1895,6 +2285,12 @@
             "state": "translated",
             "value": "Es nutzt das Sprachmodell deines Telefons"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il utilise le modèle vocal de votre téléphone"
+          }
         }
       }
     },
@@ -1922,6 +2318,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Springt zum ersten Wort zurück und startet die Zeitmessung neu."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revient au premier mot et remet le chronomètre à zéro."
           }
         }
       }
@@ -1951,6 +2353,12 @@
             "state": "translated",
             "value": "Meins behalten"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder le mien"
+          }
         }
       }
     },
@@ -1978,6 +2386,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sprache"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue"
           }
         }
       }
@@ -2007,6 +2421,12 @@
             "state": "translated",
             "value": "Zuhören"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écouter"
+          }
         }
       }
     },
@@ -2034,6 +2454,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zuhören / Pause"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écouter / Pause"
           }
         }
       }
@@ -2063,6 +2489,12 @@
             "state": "translated",
             "value": "Hört zu auf"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue d’écoute"
+          }
         }
       }
     },
@@ -2090,6 +2522,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Zuhören wurde beendet, weil eine andere App das Mikrofon übernommen hat. Tippe auf Play, um weiterzumachen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’écoute s’est arrêtée parce qu’une autre app a pris le micro. Touchez lecture pour continuer."
           }
         }
       }
@@ -2119,6 +2557,12 @@
             "state": "translated",
             "value": "Hört auf dem Gerät zu"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écoute sur l’appareil"
+          }
         }
       }
     },
@@ -2146,6 +2590,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lade ein Skript aus Dateien oder iCloud Drive – .txt, .md oder .rtf. Zeilenumbrüche und Leerzeilen bleiben erhalten; lass also eine Leerzeile, wo du Raum zum Improvisieren willst. Du kannst das Skript für den letzten Schliff bearbeiten, Änderungen werden automatisch gespeichert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez un texte depuis Fichiers ou iCloud Drive (.txt, .md ou .rtf). Les retours à la ligne et les lignes vides sont conservés : laissez une ligne vide là où vous voulez improviser. Vous pouvez apporter les dernières retouches au texte, elles sont enregistrées automatiquement."
           }
         }
       }
@@ -2175,6 +2625,12 @@
             "state": "translated",
             "value": "Schwachlicht-Verstärkung"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amélioration en basse lumière"
+          }
         }
       }
     },
@@ -2203,6 +2659,12 @@
             "state": "translated",
             "value": "Der Zugriff auf das Mikrofon wurde verweigert. Aktiviere ihn unter Einstellungen → Datenschutz & Sicherheit → Mikrofon → On Cue."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’accès au micro a été refusé. Activez-le dans Réglages → Confidentialité et sécurité → Microphone → On Cue."
+          }
         }
       }
     },
@@ -2230,6 +2692,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spiegeln"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miroir"
           }
         }
       }
@@ -2260,6 +2728,12 @@
             "state": "translated",
             "value": "Keine"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune"
+          }
         }
       }
     },
@@ -2288,6 +2762,12 @@
             "state": "translated",
             "value": "Nicht als lokaler Dienst auf dem Gerät verfügbar, deshalb nutzt On Cue die serverbasierte Spracherkennung von Apple – denselben Dienst, den iOS für die Diktierfunktion verwendet. Braucht eine Internetverbindung."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indisponible en local sur l’appareil : On Cue utilise donc la reconnaissance vocale d’Apple sur serveur, le même service qu’iOS utilise pour Dictée. Une connexion internet est nécessaire."
+          }
         }
       }
     },
@@ -2315,6 +2795,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aus"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé"
           }
         }
       }
@@ -2347,6 +2833,12 @@
             "state": "translated",
             "value": "On Cue folgt deinem Skript in der hier eingestellten Sprache; eine neue Aufnahme verwendet sie. Sag \"scroll up\", um eine Zeile zurückzugehen, oder \"scroll down\" für eine Zeile vor – wiederhole es, um weiterzugehen. Befehlswörter werden nicht als Skript gelesen. Steht eine dieser Wendungen an dieser Stelle selbst im Skript, wird sie gelesen statt ausgeführt; schalte die Funktion aus, wenn sie trotzdem stört. Sprachbefehle werden nur auf Englisch erkannt, egal in welcher Sprache das Skript ist."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On Cue suit votre texte dans la langue choisie ici ; elle s’applique à la prise suivante. Dites « scroll up » pour reculer d’une ligne ou « scroll down » pour avancer, et répétez pour aller plus loin. Les mots de commande ne sont pas lus comme du texte. Si votre texte contient lui-même l’une de ces expressions à cet endroit, elle est lue et non exécutée ; désactivez cette option si cela vous gêne encore. Les commandes vocales ne sont reconnues qu’en anglais, quelle que soit la langue du texte."
+          }
         }
       }
     },
@@ -2374,6 +2866,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öffnen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir"
           }
         }
       }
@@ -2403,6 +2901,12 @@
             "state": "translated",
             "value": "Skriptdatei öffnen"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir un fichier texte"
+          }
         }
       }
     },
@@ -2430,6 +2934,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Über dem Kamerabild"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par-dessus la caméra"
           }
         }
       }
@@ -2459,6 +2969,12 @@
             "state": "translated",
             "value": "Tempo"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rythme"
+          }
         }
       }
     },
@@ -2483,6 +2999,12 @@
           }
         },
         "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Pause"
@@ -2515,6 +3037,12 @@
             "state": "translated",
             "value": "Prompter"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompteur"
+          }
         }
       }
     },
@@ -2542,6 +3070,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prompter-Einstellungen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages du prompteur"
           }
         }
       }
@@ -2571,6 +3105,12 @@
             "state": "translated",
             "value": "Erhöhe Dimmen, um das Bild hinter den Wörtern abzudunkeln. Senke Text, um mehr von dir durch sie hindurch zu sehen."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Augmentez « Assombrir » pour foncer l’image derrière les mots. Baissez « Texte » pour mieux vous voir à travers eux."
+          }
         }
       }
     },
@@ -2598,6 +3138,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lesen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture"
           }
         }
       }
@@ -2627,6 +3173,12 @@
             "state": "translated",
             "value": "Leselinie"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ligne de lecture"
+          }
         }
       }
     },
@@ -2654,6 +3206,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Position der Leselinie"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position de la ligne de lecture"
           }
         }
       }
@@ -2683,6 +3241,12 @@
             "state": "translated",
             "value": "Aufnahme"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filmer"
+          }
         }
       }
     },
@@ -2710,6 +3274,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mit der Kamera aufnehmen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filmer avec la caméra"
           }
         }
       }
@@ -2739,6 +3309,12 @@
             "state": "translated",
             "value": "Aufnahmefehler: %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erreur d’enregistrement : %@"
+          }
         }
       }
     },
@@ -2766,6 +3342,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auflösung und Bildrate der Aufnahme – angeboten, soweit die Kamera deines Geräts sie unterstützt. Beende die Aufnahme, um sie zu ändern."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Définition et images par seconde de la vidéo, proposées dans les limites de la caméra de votre appareil. Arrêtez l’enregistrement pour les modifier."
           }
         }
       }
@@ -2795,6 +3377,12 @@
             "state": "translated",
             "value": "Nimmt mit der Kamera auf. Die Aufnahme wird in Fotos gespeichert, sobald du stoppst."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filme une prise avec la caméra. La vidéo est enregistrée dans Photos quand vous arrêtez."
+          }
         }
       }
     },
@@ -2822,6 +3410,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neustart"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au début"
           }
         }
       }
@@ -2851,6 +3445,12 @@
             "state": "translated",
             "value": "Wird am Ende in deiner Fotos-Mediathek gespeichert."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistré dans votre photothèque à la fin."
+          }
         }
       }
     },
@@ -2878,6 +3478,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sag **\"scroll up\"**, um eine Zeile zurückzugehen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dites **« scroll up »** pour reculer d’une ligne"
           }
         }
       }
@@ -2907,6 +3513,12 @@
             "state": "translated",
             "value": "Skript"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte"
+          }
         }
       }
     },
@@ -2934,6 +3546,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ein Skript an On Cue teilen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager un texte vers On Cue"
           }
         }
       }
@@ -2963,6 +3581,12 @@
             "state": "translated",
             "value": "Zeiten anzeigen"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le minutage"
+          }
         }
       }
     },
@@ -2990,6 +3614,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seitenränder"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marges latérales"
           }
         }
       }
@@ -3019,6 +3649,12 @@
             "state": "translated",
             "value": "Größe"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Définition"
+          }
         }
       }
     },
@@ -3046,6 +3682,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sprache der Spracherkennung, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue de la reconnaissance vocale : %@"
           }
         }
       }
@@ -3075,6 +3717,12 @@
             "state": "translated",
             "value": "Die Berechtigung zur Spracherkennung wurde verweigert. Aktiviere sie unter Einstellungen → Datenschutz & Sicherheit → Spracherkennung → On Cue."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’autorisation de reconnaissance vocale a été refusée. Activez-la dans Réglages → Confidentialité et sécurité → Reconnaissance vocale → On Cue."
+          }
         }
       }
     },
@@ -3102,6 +3750,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Spracherkennung läuft bei den meisten Sprachen direkt auf deinem Gerät – schnell und auch offline. Sprachen ohne lokales Modell nutzen Apples serverbasierte Spracherkennung, wie die Diktierfunktion. Dein Skript verlässt dein Gerät nie, und Aufnahmen werden nur in deiner eigenen Fotomediathek gespeichert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour la plupart des langues, la reconnaissance vocale se fait sur votre appareil : elle est rapide et fonctionne hors connexion. Les langues sans modèle local passent par la reconnaissance vocale d’Apple sur serveur, comme Dictée. Votre texte ne quitte jamais votre appareil et les vidéos ne sont enregistrées que dans votre propre photothèque."
           }
         }
       }
@@ -3131,6 +3785,12 @@
             "state": "translated",
             "value": "Die Spracherkennung läuft auf deinem Gerät. Ist das Offline-Sprachmodell nicht geladen (Einstellungen → Allgemein → Tastatur → Diktierfunktion), weicht iOS auf Apples Sprachdienst aus – der Ton wird dann zur Transkription an Apple gesendet, genau wie beim Diktieren. Mit dem lokalen Modell verlassen dein Skript und deine Aufnahmen das Gerät nie. Videos werden ausschließlich direkt in deiner Fotos-Mediathek gespeichert."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La reconnaissance vocale se fait sur votre appareil. S’il n’a pas téléchargé le modèle vocal hors connexion (Réglages → Général → Clavier → Dictée), iOS se rabat sur le service vocal d’Apple : l’audio est alors envoyé à Apple pour être transcrit, comme avec Dictée. Avec le modèle local, votre texte et vos vidéos ne quittent jamais l’appareil. Les vidéos sont enregistrées uniquement dans votre photothèque."
+          }
         }
       }
     },
@@ -3158,6 +3818,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spracherkennung gestoppt: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La reconnaissance vocale s’est arrêtée : %@"
           }
         }
       }
@@ -3187,6 +3853,12 @@
             "state": "translated",
             "value": "Stabilisierung"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stabilisation"
+          }
         }
       }
     },
@@ -3214,6 +3886,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prompter starten →"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancer le prompteur →"
           }
         }
       }
@@ -3243,6 +3921,12 @@
             "state": "translated",
             "value": "Start in %lld Sekunden"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Début dans %lld secondes"
+          }
         }
       }
     },
@@ -3270,6 +3954,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Startet und stoppt das Mitlesen per Stimme. Eine Pause behält deine Stelle und hält die Uhr an."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lance et arrête le suivi vocal. La pause garde votre place et arrête le chronomètre."
           }
         }
       }
@@ -3299,6 +3989,12 @@
             "state": "translated",
             "value": "Geht auf dieselbe Weise eine Zeile vor."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avance d’une ligne, de la même façon."
+          }
         }
       }
     },
@@ -3326,6 +4022,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stopp"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter"
           }
         }
       }
@@ -3355,6 +4057,12 @@
             "state": "translated",
             "value": "Schalte die Kamera für die Aufnahme ein."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activez la caméra pour filmer."
+          }
         }
       }
     },
@@ -3382,6 +4090,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "In Fotos gespeichert"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vidéo enregistrée dans Photos"
           }
         }
       }
@@ -3411,6 +4125,12 @@
             "state": "translated",
             "value": "In Fotos gespeichert · %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vidéo enregistrée dans Photos · %@"
+          }
         }
       }
     },
@@ -3438,6 +4158,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tippe auf Zuhören und fang an zu sprechen. On Cue gleicht das Gehörte mit deinem Skript ab und scrollt so, dass deine aktuelle Zeile auf der Leselinie bleibt. Hörst du auf zu sprechen, wartet es. Formulierst du um, lässt ein Wort aus oder beginnst einen Satz neu, bleibt es bei dir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez Écouter et commencez à parler. On Cue compare ce qu’il entend à votre texte et le fait défiler pour garder la ligne en cours sur la ligne de lecture. Arrêtez de parler et il attend. Reformulez, sautez un mot ou recommencez une phrase : il reste avec vous."
           }
         }
       }
@@ -3467,6 +4193,12 @@
             "state": "translated",
             "value": "Irgendwo tippen zum Abbrechen"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez n’importe où pour annuler"
+          }
         }
       }
     },
@@ -3494,6 +4226,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tippe auf Pause, um das Zuhören zu beenden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez pause pour arrêter l’écoute"
           }
         }
       }
@@ -3523,6 +4261,12 @@
             "state": "translated",
             "value": "Tippe auf Play, um zu beginnen"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez lecture pour commencer"
+          }
         }
       }
     },
@@ -3550,6 +4294,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Text"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte"
           }
         }
       }
@@ -3579,6 +4329,12 @@
             "state": "translated",
             "value": "Textausrichtung"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alignement du texte"
+          }
         }
       }
     },
@@ -3606,6 +4362,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Text und Dimmen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte et Assombrir"
           }
         }
       }
@@ -3635,6 +4397,12 @@
             "state": "translated",
             "value": "Text blendet das Skript aus, damit mehr vom Kamerabild durchscheint; Dimmen dunkelt das Bild dahinter ab. Mit beiden zusammen bleiben die Wörter auf jedem Hintergrund lesbar."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« Texte » atténue le texte pour laisser voir davantage l’image ; « Assombrir » fonce l’image derrière lui. En combinant les deux, les mots restent lisibles sur n’importe quel fond."
+          }
         }
       }
     },
@@ -3662,6 +4430,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Textgröße"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taille du texte"
           }
         }
       }
@@ -3691,6 +4465,12 @@
             "state": "translated",
             "value": "Die markierte Zeile, von der deine Augen lesen. Stell sie jederzeit über die Einstellungen ein, damit sie so nah wie möglich an der Linse liegt."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ligne marquée sur laquelle vous lisez. Réglez-la à tout moment depuis le bouton des réglages, pour la garder au plus près de l’objectif."
+          }
         }
       }
     },
@@ -3718,6 +4498,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Bildschirm bleibt an, solange der Prompter geöffnet ist."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’écran reste allumé tant que le prompteur est ouvert."
           }
         }
       }
@@ -3747,6 +4533,12 @@
             "state": "translated",
             "value": "Das Skript folgt deiner Stimme"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le texte suit votre voix"
+          }
         }
       }
     },
@@ -3774,6 +4566,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeiten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minutage"
           }
         }
       }
@@ -3803,6 +4601,12 @@
             "state": "translated",
             "value": "Tipp: Sag scroll up, um eine Zeile zurückzugehen"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Astuce : dites « scroll up » pour reculer d’une ligne"
+          }
         }
       }
     },
@@ -3830,6 +4634,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erneut versuchen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer"
           }
         }
       }
@@ -3859,6 +4669,12 @@
             "state": "translated",
             "value": "Kamera ausschalten"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactiver la caméra"
+          }
         }
       }
     },
@@ -3886,6 +4702,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kamera einschalten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer la caméra"
           }
         }
       }
@@ -3915,6 +4737,12 @@
             "state": "translated",
             "value": "Im Querformat"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À l’horizontale"
+          }
         }
       }
     },
@@ -3942,6 +4770,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schaltet das Live-Kamerabild hinter dem Skript ein oder aus."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche ou masque l’image de la caméra derrière le texte."
           }
         }
       }
@@ -3971,6 +4805,12 @@
             "state": "translated",
             "value": "Verwenden"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser"
+          }
         }
       }
     },
@@ -3998,6 +4838,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geteiltes Skript verwenden?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser le texte partagé ?"
           }
         }
       }
@@ -4027,6 +4873,12 @@
             "state": "translated",
             "value": "Nutzt den Server von Apple"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilise le serveur d’Apple"
+          }
         }
       }
     },
@@ -4054,6 +4906,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Videoqualität"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualité vidéo"
           }
         }
       }
@@ -4083,6 +4941,12 @@
             "state": "translated",
             "value": "Videoqualität %@"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualité vidéo %@"
+          }
         }
       }
     },
@@ -4110,6 +4974,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sprachbefehle"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commandes vocales"
           }
         }
       }
@@ -4139,6 +5009,12 @@
             "state": "translated",
             "value": "Sprachsteuerung"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contrôle par la voix"
+          }
         }
       }
     },
@@ -4166,6 +5042,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Funktioniert immer, ob On Cue zuhört oder nicht – zieh zum Scrollen mit der Hand, und das Mitlesen per Stimme setzt dort wieder ein, wo du loslässt; das nächste zu sprechende Wort ist hervorgehoben."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonctionne toujours, avec ou sans écoute : faites glisser pour défiler à la main, et le suivi vocal reprend là où vous lâchez ; le prochain mot à dire est mis en évidence."
           }
         }
       }
@@ -4195,6 +5077,12 @@
             "state": "translated",
             "value": "Funktioniert offline auf diesem Gerät"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonctionne hors connexion sur cet appareil"
+          }
         }
       }
     },
@@ -4223,6 +5111,12 @@
             "state": "translated",
             "value": "Dein Zieltempo bestimmt die Schätzung, bis du genug von einer Aufnahme gelesen hast, damit On Cue dein echtes Tempo messen kann."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre rythme visé sert à l’estimation tant que vous n’avez pas lu assez d’une prise pour qu’On Cue mesure votre rythme réel."
+          }
         }
       }
     },
@@ -4250,6 +5144,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Ziel-Wörter pro Minute. Darauf beruht die geschätzte Dauer, bis du genug von einer Aufnahme gesprochen hast, damit On Cue dein echtes Tempo messen kann. So bekommst du ein Gefühl dafür, wie lange der Text gesprochen dauert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre objectif en mots par minute. La durée estimée s’appuie dessus tant que vous n’avez pas assez parlé pour qu’On Cue mesure votre rythme réel. Vous avez ainsi une idée du temps qu’il faut pour dire le texte."
           }
         }
       }
@@ -4280,6 +5180,12 @@
             "state": "translated",
             "value": "zügig"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rapide"
+          }
         }
       }
     },
@@ -4308,6 +5214,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "natürlich"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "naturel"
           }
         }
       }
@@ -4338,6 +5250,12 @@
             "state": "translated",
             "value": "entspannt"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "posé"
+          }
         }
       }
     },
@@ -4366,6 +5284,12 @@
             "state": "translated",
             "value": "unbekannter Fehler"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "erreur inconnue"
+          }
         }
       }
     },
@@ -4390,6 +5314,12 @@
           }
         },
         "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "·"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "·"
@@ -4422,6 +5352,12 @@
             "state": "translated",
             "value": "Aufgenommener Bildausschnitt"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cadre filmé"
+          }
         }
       }
     },
@@ -4449,6 +5385,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Textposition"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position du texte"
           }
         }
       }
@@ -4478,6 +5420,12 @@
             "state": "translated",
             "value": "Zentriert"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centré"
+          }
         }
       }
     },
@@ -4505,6 +5453,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Links %lld%%"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gauche %lld%%"
           }
         }
       }
@@ -4534,6 +5488,12 @@
             "state": "translated",
             "value": "Rechts %lld%%"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Droite %lld%%"
+          }
         }
       }
     },
@@ -4561,6 +5521,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erhöhe die Seitenränder, um Platz zum Verschieben des Textes zu schaffen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Élargissez les marges latérales pour pouvoir déplacer le texte."
           }
         }
       }
@@ -4590,6 +5556,12 @@
             "state": "translated",
             "value": "Verschiebt die Skriptspalte von der Mitte zu einer Seite, ohne ihre Breite zu ändern. Auf einem quer gehaltenen Telefon kann sie zur Kamera wandern – dorthin, wo deine Augen ohnehin hinsehen; der Text wird nie mitgefilmt, das Video bleibt also unverändert. Erhöhe zuerst die Seitenränder, wenn die Spalte keinen Platz zum Verschieben hat."
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplace la colonne de texte du centre vers un côté, sans changer sa largeur. Sur un téléphone tenu à l’horizontale, elle peut se rapprocher de la caméra, là où se posent vos yeux de toute façon ; le texte n’est jamais filmé, la vidéo ne change donc pas. Si elle n’a pas de place, élargissez d’abord les marges latérales."
+          }
         }
       }
     },
@@ -4618,6 +5590,12 @@
             "state": "translated",
             "value": "Hinweise in [eckigen Klammern]"
           }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indications entre [crochets]"
+          }
         }
       }
     },
@@ -4645,6 +5623,148 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alles in [ ] wird übersprungen, auch Markdown-Linktext wie [die Doku](https://example.com): Es ist eine Notiz für dich, nichts zum Vorlesen. Hinweise erscheinen im Prompter kursiv, werden aber nie mit deiner Stimme abgeglichen und nie bei Wortzahl oder Zeitschätzung mitgezählt. Nutze sie für Regieanweisungen wie [Pause] oder [aufschauen]."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout ce qui est entre [ ] est ignoré, y compris le texte des liens Markdown comme [la doc](https://example.com) : c’est une note pour vous, pas quelque chose à dire. Les indications s’affichent en italique sur le prompteur, mais ne sont jamais comparées à votre voix ni comptées dans le nombre de mots ou la durée estimée. Utilisez-les pour des consignes comme [pause] ou [lever les yeux]."
+          }
+        }
+      }
+    },
+    "Stop recording to change quality.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beende die Aufnahme, um die Qualität zu ändern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detén la grabación para cambiar la calidad."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêtez l’enregistrement pour changer la qualité."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrompi la registrazione per cambiare la qualità."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pare a gravação para mudar a qualidade."
+          }
+        }
+      }
+    },
+    "This camera offers %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Kamera bietet %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta cámara ofrece %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette caméra propose %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa fotocamera offre %@."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta câmera oferece %@."
+          }
+        }
+      }
+    },
+    "%@ at %@ fps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mit %@ fps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a %@ fps"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ à %@ i/s"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a %@ fps"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a %@ fps"
+          }
+        }
+      }
+    },
+    "Shared script": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geteiltes Skript"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guion compartido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte partagé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Script condiviso"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roteiro compartilhado"
           }
         }
       }

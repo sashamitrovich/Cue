@@ -376,14 +376,21 @@ struct PrompterControlsSheet: View {
                 // What this iPhone actually reports — ground truth behind the
                 // controls above.
                 Text(camera.isRecording
-                     ? "Stop recording to change quality."
-                     : "This camera offers " + camera.capabilities.qualityTiers.map { tier in
-                        "\(tier.label) at \(tier.frameRates.map { "\(Int($0))" }.joined(separator: "/")) fps"
-                     }.joined(separator: ", ") + ".")
+                     ? String(localized: "Stop recording to change quality.")
+                     : qualitySummary)
             }
             .disabled(camera.isRecording)
             .listRowBackground(Self.rowBackground)
         }
+    }
+
+    /// Built from translated pieces: a concatenated `String` is never looked up.
+    private var qualitySummary: String {
+        let tiers = camera.capabilities.qualityTiers.map { tier in
+            let rates = tier.frameRates.map { "\(Int($0))" }.joined(separator: "/")
+            return String(localized: "\(tier.label) at \(rates) fps")
+        }.joined(separator: ", ")
+        return String(localized: "This camera offers \(tiers).")
     }
 
     private var captureSection: some View {

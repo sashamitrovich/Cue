@@ -1000,4 +1000,21 @@ final class PrompterSmokeTests: XCTestCase {
         XCTAssertEqual(listen.label, "Zuhören")
         XCTAssertTrue(app.staticTexts["Tippe auf Play, um zu beginnen"].exists, "prompter status line is not German")
     }
+
+    /// Spot check of three labels in French.
+    func testInterfaceInFrench() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestingNoCamera", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+
+        let start = app.buttons["startPrompting"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertEqual(start.label, "Lancer le prompteur →")
+
+        start.tap()
+        let listen = app.buttons["listen"]
+        XCTAssertTrue(listen.waitForExistence(timeout: 5))
+        XCTAssertEqual(listen.label, "Écouter")
+        XCTAssertTrue(app.staticTexts["Touchez lecture pour commencer"].exists, "prompter status line is not French")
+    }
 }

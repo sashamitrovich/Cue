@@ -18,11 +18,11 @@ final class MarketingCaptures: XCTestCase {
     private func stage(_ app: XCUIApplication) {
         let locale = ProcessInfo.processInfo.environment["MARKETING_LOCALE"] ?? ""
         if let script = Self.scripts[locale] {
-            let appleLocale = ["pt-BR": "pt_BR", "it": "it_IT", "es-MX": "es_MX", "es-ES": "es_ES", "ru": "ru_RU", "uk": "uk_UA", "ar": "ar_SA", "de": "de_DE", "en-US": "en_US"][locale] ?? locale
+            let appleLocale = ["pt-BR": "pt_BR", "it": "it_IT", "es-MX": "es_MX", "es-ES": "es_ES", "ru": "ru_RU", "uk": "uk_UA", "ar": "ar_SA", "de": "de_DE", "fr-FR": "fr_FR", "en-US": "en_US"][locale] ?? locale
             app.launchArguments += ["-AppleLanguages", "(\(locale))", "-AppleLocale", appleLocale]
             // Languages with an on-device model on iOS 26 (#25): show their
             // real "works offline" state rather than the simulator's.
-            if ["en-US", "de", "pt-BR", "it", "es-ES", "es-MX"].contains(locale) {
+            if ["en-US", "de", "fr-FR", "pt-BR", "it", "es-ES", "es-MX"].contains(locale) {
                 app.launchArguments.append("-uiTestingOfflineReady")
             }
             app.launchEnvironment["UITEST_SCRIPT"] = script
@@ -56,6 +56,19 @@ final class MarketingCaptures: XCTestCase {
         Es muss nicht perfekt sein. Niemand erinnert sich an einen kleinen Fehler; die Leute erinnern sich daran, wie du ihnen das Gefühl gegeben hast.
 
         Wenn dir diese Tipps geholfen haben, schreib in die Kommentare, welchen du zuerst ausprobierst. Bis zum nächsten Mal!
+        """,
+        "fr-FR": """
+        Bonjour à tous ! Aujourd'hui, j'ai trois conseils simples pour celles et ceux qui ont peur de parler en public.
+
+        Le premier : respirez avant de commencer. Ça paraît évident, mais presque personne ne le fait. Une inspiration lente et profonde calme la voix et vous laisse le temps d'organiser votre première phrase.
+
+        Le deuxième conseil : parlez plus lentement que vous ne le pensez nécessaire. Quand on est nerveux, on accélère sans s'en rendre compte. Vos auditeurs ont besoin de temps pour suivre l'idée, et une pause au bon endroit vaut mieux que n'importe quel mot savant.
+
+        Le troisième : regardez les gens, pas le sol. Choisissez un visage bienveillant dans le public et parlez-lui comme dans une conversation. Puis choisissez-en un autre. Au bout de quelques minutes, toute la salle aura le sentiment que vous parlez à chacun.
+
+        Il n'est pas nécessaire d'être parfait. Personne ne se souvient d'une petite erreur ; on se souvient de ce que vous avez fait ressentir.
+
+        Si ces conseils vous ont aidé, dites-moi en commentaire lequel vous essaierez en premier. À bientôt !
         """,
         "pt-BR": """
         Oi, pessoal! Hoje eu trouxe três dicas simples para quem tem medo de falar em público.

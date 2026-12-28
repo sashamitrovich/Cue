@@ -248,7 +248,7 @@ struct SetupView: View {
             Menu {
                 Picker("Pace", selection: $state.targetWPM) {
                     ForEach(ReadingPace.namedPaces, id: \.wpm) { pace in
-                        Text("\(pace.label.capitalized) · \(Int(pace.wpm)) wpm").tag(pace.wpm)
+                        Text("\(ReadingPace.name(forWPM: pace.wpm).capitalized) · \(Int(pace.wpm)) wpm").tag(pace.wpm)
                     }
                 }
             } label: {

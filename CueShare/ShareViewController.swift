@@ -20,7 +20,7 @@ final class ShareViewController: UIViewController {
         panel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(panel)
 
-        label.text = "Saving to On Cue…"
+        label.text = String(localized: "Saving to On Cue…")
         label.font = .preferredFont(forTextStyle: .headline)
         label.textAlignment = .center
         label.numberOfLines = 0
@@ -46,25 +46,25 @@ final class ShareViewController: UIViewController {
     private func handleSharedItem() async {
         guard let item = (extensionContext?.inputItems as? [NSExtensionItem])?.first,
               let providers = item.attachments else {
-            return finish(message: "Nothing to import.", success: false)
+            return finish(message: String(localized: "Nothing to import."), success: false)
         }
 
         for provider in providers {
             if let script = await script(from: provider) {
                 guard let inbox = SharedScriptInbox() else {
-                    return finish(message: "On Cue can't open its shared storage.", success: false)
+                    return finish(message: String(localized: "On Cue can't open its shared storage."), success: false)
                 }
                 do {
                     try inbox.store(script.text, named: script.name)
-                    return finish(message: "Saved to On Cue", success: true)
+                    return finish(message: String(localized: "Saved to On Cue"), success: true)
                 } catch {
-                    return finish(message: "Couldn't save: \(error.localizedDescription)", success: false)
+                    return finish(message: String(localized: "Couldn't save: \(error.localizedDescription)"), success: false)
                 }
             }
         }
         // Sharing a Google Doc gives a link rather than the document, which is
         // the most likely way to land here.
-        finish(message: "That didn't contain any text. Try sharing the file itself, or export it as plain text first.",
+        finish(message: String(localized: "That didn't contain any text. Try sharing the file itself, or export it as plain text first."),
                success: false)
     }
 
@@ -83,11 +83,11 @@ final class ShareViewController: UIViewController {
         if provider.hasItemConformingToTypeIdentifier(UTType.rtf.identifier),
            let data = try? await provider.loadItem(forTypeIdentifier: UTType.rtf.identifier) as? Data,
            let text = ScriptImporter.text(from: data, fileExtension: "rtf") {
-            return ("Shared script", text)
+            return (String(localized: "Shared script"), text)
         }
         if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
            let text = try? await provider.loadItem(forTypeIdentifier: UTType.plainText.identifier) as? String {
-            return ("Shared script", text)
+            return (String(localized: "Shared script"), text)
         }
         return nil
     }
